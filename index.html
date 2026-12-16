@@ -280,19 +280,15 @@
           </div>
         </div>
 
-        <!-- Recent Permissions -->
+        <!-- Riwayat Izin Santri -->
         <div>
-          <div class="flex items-center justify-between mb-2.5">
-            <div class="flex items-center gap-1.5">
-              <i data-lucide="clipboard-list" class="w-4 h-4 text-[#0d6b38]"></i>
-              <h2 class="text-sm font-bold text-slate-800">Perizinan Terakhir</h2>
-            </div>
-            <button id="btn-see-all-history" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-[#0d6b38] hover:underline">
-              <span>Selengkapnya</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-          <div id="home-recent-list" class="space-y-2.5"></div>
+          <button id="btn-see-all-history" type="button" class="w-full bg-white rounded-2xl card-shadow border border-slate-100 px-4 py-4 flex items-center justify-between active:scale-[0.99] transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-5 h-5 text-[#0d6b38]"></i>
+              <span class="text-sm font-bold text-slate-800">Riwayat Izin Santri</span>
+            </span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-[#0d6b38]"></i>
+          </button>
         </div>
       </section>
 
@@ -1811,6 +1807,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
 
     function renderHomeRecent() {
       const container = document.getElementById("home-recent-list");
+      if (!container) return; // Home hanya menampilkan tulisan "Riwayat Izin Santri"
       const recent = state.izin.slice(0, 4);
       if (recent.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data perizinan.</div>`;
