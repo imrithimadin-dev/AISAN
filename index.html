@@ -2456,10 +2456,20 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       if (lastScannedLock || !decodedText) return;
       lastScannedLock = true;
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-      stopScanLoopSync();
+      const continuous = currentScanMode === "kembali";
+      if (continuous) { if (scanLoopTimer) { clearTimeout(scanLoopTimer); scanLoopTimer = null; } }
+      else stopScanLoopSync();
       const inputEl = document.getElementById("scan-code-input");
       if (inputEl) inputEl.value = decodedText;
       lookupScanCode(decodedText, true);
+      if (continuous) {
+        // Kamera tidak ditutup: siap scan santri berikutnya setelah jeda singkat
+        setTimeout(() => {
+          const m = document.getElementById("modal-scan");
+          if (activeMediaStream && m && !m.classList.contains("hidden")) { lastScannedLock = false; scheduleScanTick(); }
+        }, 1800);
+        return;
+      }
       const modalEl = document.getElementById("modal-scan");
       if (modalEl && !modalEl.classList.contains("hidden")) {
         setScanOverlay(true, `Terbaca: ${decodedText}`, "Lihat hasil di bawah atau buka kamera untuk scan lagi", "Scan Lagi");
@@ -2633,6 +2643,20 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       }
     }
 
+    function autoReturnFromScan(izin) {
+      const nama = izin.nama || "Santri";
+      updateIzinStatus(izin.id, "Kembali"); // mencatat kembali + suara "[nama] telah kembali"
+      const resBox = document.getElementById("scan-result-box");
+      if (resBox) {
+        const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        resBox.classList.remove("hidden");
+        resBox.innerHTML = '<div class="flex items-center gap-3 p-1"><div class="w-10 h-10 rounded-full bg-[#0d6b38] text-white flex items-center justify-center text-xl shrink-0">✓</div><div class="min-w-0"><p class="r-nama text-sm font-bold text-[#0d6b38] truncate"></p><p class="r-jam text-[11px] text-slate-600"></p></div></div>';
+        resBox.querySelector(".r-nama").textContent = nama + " telah kembali";
+        resBox.querySelector(".r-jam").textContent = "Tercatat otomatis pukul " + jam;
+      }
+      showToast(nama + " tercatat kembali.");
+    }
+
     function lookupScanCode(code, autoRedirect = false) {
       const raw = String(code || "").trim();
       const upper = raw.toUpperCase();
@@ -2646,7 +2670,6 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       );
 
       if (santri) {
-        if (autoRedirect) playScanSound("ok");
         const stats = getSantriLiveStats(santri);
         const pointBadgeClass = stats.currentPoint < 100
           ? "bg-rose-50 border-rose-200 text-rose-700"
@@ -2663,6 +2686,13 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
               !isLiburanJenis(i.jenis)
             )
           : null;
+
+        // Mode Kembali: santri yang sedang izin langsung dicatat kembali, tanpa konfirmasi
+        if (autoRedirect && currentScanMode === "kembali" && activeIzin) {
+          autoReturnFromScan(activeIzin);
+          return;
+        }
+        if (autoRedirect) playScanSound("ok");
 
         if (autoRedirect && currentScanMode === "izin" && !activeIzin && !otherActiveIzin) {
           closeModal("modal-scan");
@@ -2710,6 +2740,11 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         if (autoRedirect) playScanSound("error");
         resBox.classList.remove("hidden");
         resBox.innerHTML = `<p class="text-xs text-rose-600 font-medium">NISN atau kode izin "${raw}" tidak ditemukan.</p>`;
+        return;
+      }
+      if (autoRedirect && currentScanMode === "kembali" && (pengurusMode || isLiburanJenis(item.jenis)) &&
+          (item.status === "Sedang Izin" || item.status === "Terlambat")) {
+        autoReturnFromScan(item);
         return;
       }
       if (autoRedirect) playScanSound("ok");
