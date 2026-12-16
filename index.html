@@ -141,7 +141,7 @@
           <label for="login-pin" class="block text-[11px] font-semibold text-slate-600 mb-1.5">Sandi / PIN Masuk</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="login-pin" type="password" maxlength="20" required value="" placeholder="Masukkan sandi masuk" class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200 text-xs tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-[#0d6b38] transition" />
+            <input id="login-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="20" required value="" placeholder="Masukkan sandi masuk" class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200 text-xs tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-[#0d6b38] transition" />
             <button id="btn-toggle-pin" type="button" aria-label="Tampilkan atau sembunyikan sandi" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0d6b38] transition p-1">
               <i id="toggle-pin-icon" data-lucide="eye" class="w-4 h-4"></i>
             </button>
@@ -478,7 +478,7 @@
       <!-- TAB: AKUN & DATABASE -->
       <section id="view-akun" class="hidden space-y-4">
         <!-- Unduh File HTML & Paket Hosting -->
-        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-2.5">
+        <div id="card-download-app" class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <div class="w-8 h-8 rounded-lg bg-emerald-50 text-[#0d6b38] flex items-center justify-center">
@@ -520,7 +520,7 @@
             <div>
               <label for="pin-pengurus-input" class="block text-[11px] font-medium text-slate-600 mb-1">Sandi Pengurus</label>
               <div class="relative">
-                <input id="pin-pengurus-input" type="password" minlength="4" maxlength="20" placeholder="Min. 4 karakter" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0d6b38]" />
+                <input id="pin-pengurus-input" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="20" placeholder="Min. 4 karakter" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0d6b38]" />
                 <button type="button" data-toggle-pass="pin-pengurus-input" aria-label="Tampilkan atau sembunyikan sandi pengurus" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0d6b38] transition p-1">
                   <i data-lucide="eye" class="w-4 h-4"></i>
                 </button>
@@ -529,7 +529,7 @@
             <div>
               <label for="pin-wali-input" class="block text-[11px] font-medium text-slate-600 mb-1">Sandi Wali Asrama</label>
               <div class="relative">
-                <input id="pin-wali-input" type="password" minlength="4" maxlength="20" placeholder="Min. 4 karakter" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0d6b38]" />
+                <input id="pin-wali-input" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="20" placeholder="Min. 4 karakter" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0d6b38]" />
                 <button type="button" data-toggle-pass="pin-wali-input" aria-label="Tampilkan atau sembunyikan sandi wali asrama" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0d6b38] transition p-1">
                   <i data-lucide="eye" class="w-4 h-4"></i>
                 </button>
@@ -900,6 +900,14 @@
       <div class="space-y-2.5">
         <div id="scan-live-box" class="relative w-full aspect-[4/3] max-h-64 rounded-2xl overflow-hidden bg-slate-900 border-2 border-[#0d6b38]/40 flex items-center justify-center shadow-inner">
           <video id="scan-video" autoplay playsinline muted class="w-full h-full object-cover bg-slate-900"></video>
+          <!-- Alat kamera: zoom, senter, ketuk untuk fokus -->
+          <div id="scan-tools" class="absolute bottom-2 inset-x-2 flex items-center justify-between z-[5] pointer-events-none">
+            <span class="text-[10px] text-white/90 bg-black/45 px-2 py-1 rounded-full">Ketuk layar untuk fokus</span>
+            <div class="flex gap-1.5 pointer-events-auto">
+              <button id="btn-scan-torch" type="button" class="hidden w-9 h-9 rounded-full bg-black/55 text-white text-base flex items-center justify-center">🔦</button>
+              <button id="btn-scan-zoom" type="button" class="hidden min-w-9 h-9 px-2 rounded-full bg-black/55 text-white text-xs font-bold flex items-center justify-center">1×</button>
+            </div>
+          </div>
           <!-- Bingkai Panduan Scan QR/Barcode -->
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div class="w-44 h-44 rounded-2xl border-2 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(15,23,42,0.35)] relative">
@@ -2420,6 +2428,8 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     }
 
     function stopScanLoopSync() {
+      scanTrack = null;
+      ["btn-scan-zoom", "btn-scan-torch"].forEach(id => document.getElementById(id)?.classList.add("hidden"));
       if (scanLoopTimer) {
         clearTimeout(scanLoopTimer);
         scanLoopTimer = null;
@@ -2473,6 +2483,68 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       }
     }
 
+    let scanTrack = null, scanZoomSteps = [1], scanZoomIdx = 0, scanTorchOn = false;
+
+    function setupScanTrackControls(stream) {
+      const tr = stream.getVideoTracks()[0];
+      scanTrack = tr || null;
+      scanZoomIdx = 0; scanTorchOn = false;
+      let caps = {};
+      try { caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; } catch (e) {}
+      const adv = {};
+      if (caps.focusMode && caps.focusMode.includes("continuous")) adv.focusMode = "continuous";
+      if (caps.exposureMode && caps.exposureMode.includes("continuous")) adv.exposureMode = "continuous";
+      if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes("continuous")) adv.whiteBalanceMode = "continuous";
+      if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(() => {});
+      const zb = document.getElementById("btn-scan-zoom");
+      const tb = document.getElementById("btn-scan-torch");
+      if (zb) {
+        if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+          const mx = caps.zoom.max, mn = caps.zoom.min;
+          scanZoomSteps = [...new Set([Math.max(1, mn), Math.min(2, mx), Math.min(3, mx)])];
+          zb.textContent = scanZoomSteps[0] + "×";
+          zb.classList.toggle("hidden", scanZoomSteps.length < 2);
+        } else zb.classList.add("hidden");
+      }
+      if (tb) {
+        tb.classList.toggle("hidden", !caps.torch);
+        tb.classList.remove("bg-amber-400", "text-slate-900");
+      }
+    }
+
+    function tapToFocus(ev) {
+      if (!scanTrack) return;
+      let caps = {};
+      try { caps = scanTrack.getCapabilities ? scanTrack.getCapabilities() : {}; } catch (e) {}
+      const vid = document.getElementById("scan-video");
+      const rect = vid.getBoundingClientRect();
+      const adv = {};
+      if (caps.pointsOfInterest) adv.pointsOfInterest = [{ x: (ev.clientX - rect.left) / rect.width, y: (ev.clientY - rect.top) / rect.height }];
+      if (caps.focusMode && caps.focusMode.includes("single-shot")) adv.focusMode = "single-shot";
+      else if (caps.focusMode && caps.focusMode.includes("continuous")) adv.focusMode = "continuous";
+      if (!Object.keys(adv).length) return;
+      scanTrack.applyConstraints({ advanced: [adv] }).catch(() => {});
+      if (caps.focusMode && caps.focusMode.includes("continuous")) {
+        setTimeout(() => { if (scanTrack) scanTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {}); }, 1500);
+      }
+    }
+
+    document.getElementById("scan-video")?.addEventListener("click", tapToFocus);
+    document.getElementById("btn-scan-zoom")?.addEventListener("click", () => {
+      if (!scanTrack || scanZoomSteps.length < 2) return;
+      scanZoomIdx = (scanZoomIdx + 1) % scanZoomSteps.length;
+      const z = scanZoomSteps[scanZoomIdx];
+      scanTrack.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      document.getElementById("btn-scan-zoom").textContent = z + "×";
+    });
+    document.getElementById("btn-scan-torch")?.addEventListener("click", (e) => {
+      if (!scanTrack) return;
+      scanTorchOn = !scanTorchOn;
+      scanTrack.applyConstraints({ advanced: [{ torch: scanTorchOn }] }).catch(() => {});
+      e.currentTarget.classList.toggle("bg-amber-400", scanTorchOn);
+      e.currentTarget.classList.toggle("text-slate-900", scanTorchOn);
+    });
+
     let scanTickN = 0, scanHeavyBusy = false, nativeFailed = false, jsQrCtx = null;
 
     function scheduleScanTick() {
@@ -2505,25 +2577,29 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
 
       // Jalur 2: jsQR langsung dari piksel video (iOS/Firefox) - tanpa konversi file, jauh lebih cepat
       if (typeof jsQR === "function") {
-        const w = Math.min(520, vid.videoWidth);
-        const h = Math.round((vid.videoHeight / vid.videoWidth) * w);
+        const vw = vid.videoWidth, vh = vid.videoHeight;
+        // Ambil kotak tengah (sesuai bingkai panduan) pada resolusi asli supaya kode kecil tetap tajam
+        const side = Math.round(Math.min(vw, vh) * 0.8);
+        const sx = Math.round((vw - side) / 2), sy = Math.round((vh - side) / 2);
+        const out = Math.min(640, side);
         if (!frameCanvas) frameCanvas = document.createElement("canvas");
-        if (frameCanvas.width !== w) frameCanvas.width = w;
-        if (frameCanvas.height !== h) frameCanvas.height = h;
+        if (frameCanvas.width !== out || frameCanvas.height !== out) { frameCanvas.width = out; frameCanvas.height = out; jsQrCtx = null; }
         if (!jsQrCtx) jsQrCtx = frameCanvas.getContext("2d", { willReadFrequently: true });
-        jsQrCtx.drawImage(vid, 0, 0, w, h);
-        const img = jsQrCtx.getImageData(0, 0, w, h);
-        const r = jsQR(img.data, w, h, { inversionAttempts: "dontInvert" });
+        jsQrCtx.drawImage(vid, sx, sy, side, side, 0, 0, out, out);
+        const img = jsQrCtx.getImageData(0, 0, out, out);
+        const r = jsQR(img.data, out, out, { inversionAttempts: scanTickN % 4 === 0 ? "attemptBoth" : "dontInvert" });
         if (r && r.data) { handleDecodedScanText(r.data); return; }
       }
 
       // Jalur 3: barcode garis (NISN) lewat html5-qrcode, di latar belakang tiap beberapa frame
-      if (scanTickN % 5 === 0 && !scanHeavyBusy && typeof Html5Qrcode !== "undefined") {
+      if (scanTickN % 4 === 0 && !scanHeavyBusy && typeof Html5Qrcode !== "undefined") {
         scanHeavyBusy = true;
         const c2 = document.createElement("canvas");
-        c2.width = Math.min(800, vid.videoWidth);
-        c2.height = Math.round((vid.videoHeight / vid.videoWidth) * c2.width);
-        c2.getContext("2d").drawImage(vid, 0, 0, c2.width, c2.height);
+        const bw = Math.round(vid.videoWidth * 0.9), bh = Math.round(vid.videoHeight * 0.6);
+        const bx = Math.round((vid.videoWidth - bw) / 2), by = Math.round((vid.videoHeight - bh) / 2);
+        c2.width = Math.min(960, bw);
+        c2.height = Math.round(c2.width * bh / bw);
+        c2.getContext("2d").drawImage(vid, bx, by, bw, bh, 0, 0, c2.width, c2.height);
         c2.toBlob(async (blob) => {
           try {
             if (!blob || lastScannedLock || !activeMediaStream) return;
@@ -2562,6 +2638,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       try {
         let stream = null;
         const attempts = [
+          { video: { facingMode: { ideal: currentCameraFacing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false },
           { video: { facingMode: { ideal: currentCameraFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
           { video: { facingMode: { ideal: currentCameraFacing } }, audio: false },
           { video: true, audio: false }
@@ -2581,11 +2658,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         if (!stream) throw lastErr || new Error("Kamera tidak ditemukan");
 
         activeMediaStream = stream;
-        try {
-          const tr = stream.getVideoTracks()[0];
-          const caps = tr && tr.getCapabilities ? tr.getCapabilities() : null;
-          if (caps && caps.focusMode && caps.focusMode.includes("continuous")) tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
-        } catch (e) {}
+        setupScanTrackControls(stream);
         const vid = document.getElementById("scan-video");
         if (vid) {
           vid.srcObject = stream;
@@ -2768,7 +2841,16 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       if (window.lucide) lucide.createIcons();
     }
 
+    function updateRoleOnlyUI() {
+      const peng = isPengurus();
+      const card = document.getElementById("card-download-app");
+      if (card) card.classList.toggle("hidden", !peng);
+      const bundle = document.getElementById("btn-download-pwa-bundle");
+      if (bundle) bundle.classList.toggle("hidden", !peng);
+    }
+
     function renderAll() {
+      updateRoleOnlyUI();
       renderHeaderAndStats();
       renderHomeRecent();
       renderRiwayat();
