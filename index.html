@@ -2646,6 +2646,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       );
 
       if (santri) {
+        if (autoRedirect) playScanSound("ok");
         const stats = getSantriLiveStats(santri);
         const pointBadgeClass = stats.currentPoint < 100
           ? "bg-rose-50 border-rose-200 text-rose-700"
@@ -2706,10 +2707,12 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       // 2. Cek berdasarkan Kode Izin (mis. IZN-001)
       const item = state.izin.find(i => i.id.toUpperCase() === upper);
       if (!item) {
+        if (autoRedirect) playScanSound("error");
         resBox.classList.remove("hidden");
         resBox.innerHTML = `<p class="text-xs text-rose-600 font-medium">NISN atau kode izin "${raw}" tidak ditemukan.</p>`;
         return;
       }
+      if (autoRedirect) playScanSound("ok");
       if (!pengurusMode && !isLiburanJenis(item.jenis)) {
         resBox.classList.remove("hidden");
         resBox.innerHTML = `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">Menu Scan Wali Asrama hanya menampilkan izin liburan (Libur Semester 1 / 2) dan konfirmasi kembali ke pondok.</p>`;
@@ -2779,6 +2782,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       state.izin[idx].status = newStatus;
       if (newStatus === "Kembali") {
         state.izin[idx].kembali = new Date().toISOString().slice(0, 16);
+        announceReturn(state.izin[idx].nama);
       }
       saveState();
       if (hasSupabaseConfig()) syncWithGoogleSheets("push");
@@ -4417,16 +4421,56 @@ self.addEventListener('notificationclick', (e) => {
       try { return await _origSync.apply(this, args); } finally { _syncDepth--; }
     };
 
-    function notifyBeep() {
+    // ===== SUARA SCAN & KEMBALI =====
+    let _audioCtx = null;
+    function getAudioCtx() {
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const c = new AC(), o = c.createOscillator(), g = c.createGain();
-        o.frequency.value = 880; g.gain.value = 0.08;
-        o.connect(g); g.connect(c.destination); o.start();
-        setTimeout(() => { try { o.stop(); c.close(); } catch (e) {} }, 180);
+        if (!AC) return null;
+        if (!_audioCtx) _audioCtx = new AC();
+        if (_audioCtx.state === "suspended") _audioCtx.resume();
+        return _audioCtx;
+      } catch (e) { return null; }
+    }
+    // Buka kunci audio pada sentuhan pertama (syarat browser HP)
+    ["pointerdown", "touchstart", "click"].forEach(ev => document.addEventListener(ev, () => getAudioCtx(), { passive: true }));
+
+    function playTones(notes, vol = 0.22) {
+      const c = getAudioCtx();
+      if (!c) return;
+      const t0 = c.currentTime + 0.01;
+      notes.forEach(n => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = n.type || "sine";
+        o.frequency.value = n.f;
+        g.gain.setValueAtTime(0.0001, t0 + n.t);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + n.t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.t + n.d);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0 + n.t); o.stop(t0 + n.t + n.d + 0.02);
+      });
+    }
+
+    function playScanSound(kind) {
+      if (kind === "ok") playTones([{ f: 988, t: 0, d: 0.09 }, { f: 1319, t: 0.1, d: 0.14 }]);
+      else if (kind === "error") playTones([{ f: 220, t: 0, d: 0.25, type: "square" }], 0.12);
+      else if (kind === "return") playTones([{ f: 784, t: 0, d: 0.09 }, { f: 1047, t: 0.1, d: 0.09 }, { f: 1319, t: 0.2, d: 0.14 }]);
+    }
+
+    function announceReturn(nama) {
+      playScanSound("return");
+      try {
+        if (!("speechSynthesis" in window) || !nama) return;
+        const u = new SpeechSynthesisUtterance(`${nama} telah kembali`);
+        u.lang = "id-ID"; u.rate = 0.95; u.volume = 1;
+        const v = speechSynthesis.getVoices().find(x => /^id([-_]|$)/i.test(x.lang));
+        if (v) u.voice = v;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
       } catch (e) {}
     }
+
+    function notifyBeep() { playTones([{ f: 880, t: 0, d: 0.18 }], 0.1); }
 
     function showInAppAlert(title, body) {
       let el = document.getElementById("in-app-alert");
