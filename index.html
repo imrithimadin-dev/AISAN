@@ -4584,24 +4584,40 @@ self.addEventListener('notificationclick', (e) => {
       });
     }
 
-    function playScanSound(kind) {
-      // Bunyi keras ala scanner kasir: "teeet!" satu nada tinggi yang panjang
-      if (kind === "ok") playTones([{ f: 2400, t: 0, d: 0.28, type: "square" }], 0.55);
-      else if (kind === "error") playTones([{ f: 300, t: 0, d: 0.16, type: "square" }, { f: 300, t: 0.22, d: 0.16, type: "square" }], 0.45);
-      else if (kind === "return") playTones([{ f: 2000, t: 0, d: 0.12, type: "square" }, { f: 2600, t: 0.14, d: 0.2, type: "square" }], 0.5);
-    }
-
-    function announceReturn(nama) {
-      playScanSound("return");
+    // ===== SUARA UCAPAN (tanpa bunyi bip) =====
+    let _ttsUnlocked = false;
+    function speakText(text) {
       try {
-        if (!("speechSynthesis" in window) || !nama) return;
-        const u = new SpeechSynthesisUtterance(`${nama} telah kembali`);
-        u.lang = "id-ID"; u.rate = 0.95; u.volume = 1;
+        if (!("speechSynthesis" in window) || !text) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "id-ID"; u.rate = 1; u.pitch = 1; u.volume = 1;
         const v = speechSynthesis.getVoices().find(x => /^id([-_]|$)/i.test(x.lang));
         if (v) u.voice = v;
         speechSynthesis.cancel();
         speechSynthesis.speak(u);
       } catch (e) {}
+    }
+    // Buka kunci suara ucapan pada sentuhan pertama (syarat browser HP agar bisa bicara saat scan)
+    try { if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } } catch (e) {}
+    ["pointerdown", "touchstart", "click"].forEach(ev => document.addEventListener(ev, () => {
+      if (_ttsUnlocked) return;
+      try {
+        if ("speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance(" ");
+          u.volume = 0;
+          speechSynthesis.speak(u);
+          _ttsUnlocked = true;
+        }
+      } catch (e) {}
+    }, { passive: true }));
+
+    function playScanSound(kind) {
+      if (kind === "ok") speakText("Scan terdeteksi");
+      else if (kind === "error") speakText("Data tidak ditemukan");
+    }
+
+    function announceReturn(nama) {
+      if (nama) speakText(`${nama} telah kembali`);
     }
 
     function notifyBeep() { playTones([{ f: 1200, t: 0, d: 0.2, type: "square" }], 0.3); }
