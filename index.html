@@ -22,6 +22,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * {
@@ -163,7 +164,7 @@
   </div>
 
   <!-- App Shell (Mobile-First Container) -->
-  <div id="app-shell" class="hidden w-full max-w-md mx-auto min-h-screen bg-[#f6f8f7] relative flex flex-col shadow-2xl overflow-x-hidden pb-24">
+  <div id="app-shell" class="hidden w-full max-w-md mx-auto min-h-screen bg-[#f6f8f7] relative flex flex-col shadow-2xl overflow-x-hidden pb-28">
 
     <!-- Top Emerald Header -->
     <header class="islamic-pattern text-white pt-4 pb-10 px-4 relative">
@@ -595,10 +596,37 @@
               <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
               Kirim Semua Data Lokal ke Supabase
             </button>
+            <button id="btn-download-config-json" type="button" class="w-full py-2.5 px-3 rounded-xl bg-[#0d6b38] hover:bg-[#09532b] text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              Unduh config.json (otomatis untuk semua HP)
+            </button>
+            <p class="text-[10px] text-slate-500 -mt-1">Taruh file ini di folder Vercel (sebelah index.html), deploy 1x. Semua HP lain langsung terhubung tanpa mengisi apa pun.</p>
             <button id="btn-unlock-gs" type="button" class="hidden w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
               <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
               Buka Kunci Permanen
             </button>
+          </div>
+        </div>
+
+        <!-- Pasang Aplikasi & Notifikasi -->
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0d6b38] flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-800">Pasang di Layar HP</h3>
+              <p id="install-status" class="text-[11px] text-slate-500">Buka seperti aplikasi biasa, tanpa mengetik alamat web.</p>
+            </div>
+          </div>
+          <button id="btn-install-app" type="button" class="w-full py-3 rounded-2xl bg-[#0d6b38] hover:bg-[#09532b] active:scale-[0.99] text-white text-sm font-bold transition shadow-md inline-flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Instal Aplikasi</span>
+          </button>
+          <div class="border-t border-slate-100 pt-3 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="bell" class="w-5 h-5"></i></div>
+            <div class="min-w-0 flex-1">
+              <h3 class="text-sm font-bold text-slate-800">Notifikasi Izin Baru</h3>
+              <p id="notif-status" class="text-[11px] text-slate-500">Dapat pemberitahuan saat ada santri izin.</p>
+            </div>
+            <button id="btn-enable-notif" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">Aktifkan</button>
           </div>
         </div>
 
@@ -680,32 +708,32 @@
 
     <!-- Fixed Bottom Navigation Bar -->
     <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-100 nav-shadow px-1.5 pt-2 pb-safe z-30 flex items-end justify-around">
-      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center gap-0.5 text-[#0d6b38] min-w-[52px]">
-        <i data-lucide="home" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Home</span>
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center gap-1 py-1 text-[#0d6b38] min-w-[66px]">
+        <i data-lucide="home" class="w-6 h-6"></i>
+        <span class="text-[11px] font-semibold">Home</span>
       </button>
-      <button type="button" data-tab="santri" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 min-w-[56px]">
-        <i data-lucide="users" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium">Data Santri</span>
+      <button type="button" data-tab="santri" class="nav-btn flex flex-col items-center gap-1 py-1 text-slate-400 min-w-[66px]">
+        <i data-lucide="users" class="w-6 h-6"></i>
+        <span class="text-[11px] font-medium">Data Santri</span>
       </button>
 
       <!-- Center Scan Izin FAB -->
-      <div class="flex flex-col items-center -mt-6">
-        <button id="btn-scan-fab" type="button" class="w-14 h-14 rounded-full bg-white border-4 border-emerald-50 shadow-lg flex items-center justify-center text-[#0d6b38] hover:scale-105 active:scale-95 transition">
-          <div class="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
-            <i data-lucide="qr-code" class="w-6 h-6 text-[#0d6b38]"></i>
+      <div class="flex flex-col items-center -mt-8">
+        <button id="btn-scan-fab" type="button" class="w-16 h-16 rounded-full bg-white border-4 border-emerald-50 shadow-lg flex items-center justify-center text-[#0d6b38] hover:scale-105 active:scale-95 transition">
+          <div class="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+            <i data-lucide="qr-code" class="w-7 h-7 text-[#0d6b38]"></i>
           </div>
         </button>
-        <span class="text-[10px] font-semibold text-[#0d6b38] mt-1">Scan Izin</span>
+        <span class="text-[11px] font-semibold text-[#0d6b38] mt-1">Scan Izin</span>
       </div>
 
-      <button type="button" data-tab="laporan" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 min-w-[56px]">
-        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium">Laporan</span>
+      <button type="button" data-tab="laporan" class="nav-btn flex flex-col items-center gap-1 py-1 text-slate-400 min-w-[66px]">
+        <i data-lucide="bar-chart-2" class="w-6 h-6"></i>
+        <span class="text-[11px] font-medium">Laporan</span>
       </button>
-      <button type="button" data-tab="akun" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400 min-w-[56px]">
-        <i data-lucide="user" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium">Akun</span>
+      <button type="button" data-tab="akun" class="nav-btn flex flex-col items-center gap-1 py-1 text-slate-400 min-w-[66px]">
+        <i data-lucide="user" class="w-6 h-6"></i>
+        <span class="text-[11px] font-medium">Akun</span>
       </button>
     </nav>
 
@@ -2398,6 +2426,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     async function handleDecodedScanText(decodedText) {
       if (lastScannedLock || !decodedText) return;
       lastScannedLock = true;
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
       stopScanLoopSync();
       const inputEl = document.getElementById("scan-code-input");
       if (inputEl) inputEl.value = decodedText;
@@ -2408,68 +2437,68 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       }
     }
 
+    let scanTickN = 0, scanHeavyBusy = false, nativeFailed = false, jsQrCtx = null;
+
     function scheduleScanTick() {
       if (lastScannedLock || !activeMediaStream) return;
       const vid = document.getElementById("scan-video");
       if (!vid || vid.readyState < 2 || !vid.videoWidth) {
-        scanLoopTimer = setTimeout(scheduleScanTick, 180);
+        scanLoopTimer = setTimeout(scheduleScanTick, 80);
         return;
       }
+      scanTickN++;
 
-      if (!nativeDetector && "BarcodeDetector" in window) {
+      // Jalur 1: BarcodeDetector bawaan browser (Chrome/Android) - tercepat
+      if (!nativeDetector && !nativeFailed && "BarcodeDetector" in window) {
         try {
-          nativeDetector = new BarcodeDetector({
-            formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar", "data_matrix"]
-          });
+          nativeDetector = new BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar", "data_matrix"] });
         } catch (e) {
-          try { nativeDetector = new BarcodeDetector(); } catch (e2) { nativeDetector = null; }
+          try { nativeDetector = new BarcodeDetector(); } catch (e2) { nativeDetector = null; nativeFailed = true; }
         }
       }
-
       if (nativeDetector) {
         nativeDetector.detect(vid).then(codes => {
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            handleDecodedScanText(codes[0].rawValue);
-          } else {
-            scanLoopTimer = setTimeout(scheduleScanTick, 180);
-          }
+          if (codes && codes.length > 0 && codes[0].rawValue) handleDecodedScanText(codes[0].rawValue);
+          else scanLoopTimer = setTimeout(scheduleScanTick, 40);
         }).catch(() => {
-          nativeDetector = null;
-          scanLoopTimer = setTimeout(scheduleScanTick, 250);
+          nativeDetector = null; nativeFailed = true;
+          scanLoopTimer = setTimeout(scheduleScanTick, 40);
         });
         return;
       }
 
-      // Fallback universal (iOS Safari / Firefox) via canvas frame + Html5Qrcode.scanFile
-      if (typeof Html5Qrcode !== "undefined") {
-        if (!frameCanvas) frameCanvas = document.createElement("canvas");
-        const w = Math.min(640, vid.videoWidth);
+      // Jalur 2: jsQR langsung dari piksel video (iOS/Firefox) - tanpa konversi file, jauh lebih cepat
+      if (typeof jsQR === "function") {
+        const w = Math.min(520, vid.videoWidth);
         const h = Math.round((vid.videoHeight / vid.videoWidth) * w);
-        frameCanvas.width = w;
-        frameCanvas.height = h;
-        const ctx = frameCanvas.getContext("2d");
-        ctx.drawImage(vid, 0, 0, w, h);
-        frameCanvas.toBlob(async (blob) => {
-          if (!blob || lastScannedLock || !activeMediaStream) return;
-          try {
-            if (!fallbackFileScanner) {
-              fallbackFileScanner = new Html5Qrcode("qr-file-reader", {
-                verbose: false,
-                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-              });
-            }
-            const frameFile = new File([blob], "scan.jpg", { type: "image/jpeg" });
-            const decoded = await fallbackFileScanner.scanFile(frameFile, false);
-            if (decoded) {
-              handleDecodedScanText(decoded);
-              return;
-            }
-          } catch (e) {}
-          scanLoopTimer = setTimeout(scheduleScanTick, 450);
-        }, "image/jpeg", 0.85);
-      } else {
-        scanLoopTimer = setTimeout(scheduleScanTick, 500);
+        if (!frameCanvas) frameCanvas = document.createElement("canvas");
+        if (frameCanvas.width !== w) frameCanvas.width = w;
+        if (frameCanvas.height !== h) frameCanvas.height = h;
+        if (!jsQrCtx) jsQrCtx = frameCanvas.getContext("2d", { willReadFrequently: true });
+        jsQrCtx.drawImage(vid, 0, 0, w, h);
+        const img = jsQrCtx.getImageData(0, 0, w, h);
+        const r = jsQR(img.data, w, h, { inversionAttempts: "dontInvert" });
+        if (r && r.data) { handleDecodedScanText(r.data); return; }
       }
+
+      // Jalur 3: barcode garis (NISN) lewat html5-qrcode, di latar belakang tiap beberapa frame
+      if (scanTickN % 5 === 0 && !scanHeavyBusy && typeof Html5Qrcode !== "undefined") {
+        scanHeavyBusy = true;
+        const c2 = document.createElement("canvas");
+        c2.width = Math.min(800, vid.videoWidth);
+        c2.height = Math.round((vid.videoHeight / vid.videoWidth) * c2.width);
+        c2.getContext("2d").drawImage(vid, 0, 0, c2.width, c2.height);
+        c2.toBlob(async (blob) => {
+          try {
+            if (!blob || lastScannedLock || !activeMediaStream) return;
+            if (!fallbackFileScanner) fallbackFileScanner = new Html5Qrcode("qr-file-reader", { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+            const decoded = await fallbackFileScanner.scanFile(new File([blob], "scan.jpg", { type: "image/jpeg" }), false);
+            if (decoded) handleDecodedScanText(decoded);
+          } catch (e) {}
+          scanHeavyBusy = false;
+        }, "image/jpeg", 0.8);
+      }
+      scanLoopTimer = setTimeout(scheduleScanTick, 45);
     }
 
     async function startBarcodeScanner(facing = currentCameraFacing) {
@@ -2516,6 +2545,11 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         if (!stream) throw lastErr || new Error("Kamera tidak ditemukan");
 
         activeMediaStream = stream;
+        try {
+          const tr = stream.getVideoTracks()[0];
+          const caps = tr && tr.getCapabilities ? tr.getCapabilities() : null;
+          if (caps && caps.focusMode && caps.focusMode.includes("continuous")) tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+        } catch (e) {}
         const vid = document.getElementById("scan-video");
         if (vid) {
           vid.srcObject = stream;
@@ -2704,8 +2738,8 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const active = btn.dataset.tab === tabName;
         btn.className = active
-          ? "nav-btn flex flex-col items-center gap-0.5 text-[#0d6b38] min-w-[52px]"
-          : "nav-btn flex flex-col items-center gap-0.5 text-slate-400 min-w-[52px]";
+          ? "nav-btn flex flex-col items-center gap-1 py-1 text-[#0d6b38] min-w-[66px]"
+          : "nav-btn flex flex-col items-center gap-1 py-1 text-slate-400 min-w-[66px]";
       });
       renderAll();
     }
@@ -2737,7 +2771,20 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     // 8. EVENT LISTENERS
     // ==========================================
     function updatePwaInstallUI() {
-      // Bar install dihilangkan sesuai permintaan pengguna
+      const st = document.getElementById("install-status");
+      const btn = document.getElementById("btn-install-app");
+      if (!st || !btn) return;
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const label = btn.querySelector("span");
+      if (standalone) {
+        st.textContent = "Aplikasi sudah terpasang di layar HP ini.";
+        if (label) label.textContent = "Sudah Terpasang";
+        btn.disabled = true; btn.classList.add("opacity-60");
+      } else {
+        st.textContent = deferredInstallPrompt ? "Siap dipasang. Ketuk tombol di bawah." : "Ketuk tombol untuk melihat cara memasang di HP ini.";
+        if (label) label.textContent = "Instal Aplikasi";
+        btn.disabled = false; btn.classList.remove("opacity-60");
+      }
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -3365,6 +3412,13 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow('./');
+  }));
 });`;
 
     document.getElementById("btn-download-pwa-html").addEventListener("click", () => {
@@ -4265,10 +4319,165 @@ self.addEventListener('fetch', (e) => {
       showToast("Berhasil keluar. Silakan pilih role untuk masuk.");
     });
 
+    // ==========================================
+    // 9. NOTIFIKASI, AUTO-SYNC, KONFIGURASI OTOMATIS, INSTAL
+    // ==========================================
+    let _syncDepth = 0, _pollBusy = false, _needRender = false;
+    const _origSync = syncWithGoogleSheets;
+    syncWithGoogleSheets = async function (...args) {
+      _syncDepth++;
+      try { return await _origSync.apply(this, args); } finally { _syncDepth--; }
+    };
+
+    function notifyBeep() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const c = new AC(), o = c.createOscillator(), g = c.createGain();
+        o.frequency.value = 880; g.gain.value = 0.08;
+        o.connect(g); g.connect(c.destination); o.start();
+        setTimeout(() => { try { o.stop(); c.close(); } catch (e) {} }, 180);
+      } catch (e) {}
+    }
+
+    function showInAppAlert(title, body) {
+      let el = document.getElementById("in-app-alert");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "in-app-alert";
+        el.className = "fixed top-3 inset-x-3 max-w-md mx-auto z-[70] bg-[#0d6b38] text-white rounded-2xl px-4 py-3 shadow-2xl flex items-start gap-3 modal-slide-up";
+        el.style.marginTop = "env(safe-area-inset-top, 0px)";
+        el.innerHTML = '<div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🔔</div><div class="min-w-0 flex-1"><p class="a-title text-sm font-bold"></p><p class="a-body text-xs text-emerald-50/95 mt-0.5 break-words"></p></div>';
+        el.addEventListener("click", () => el.classList.add("hidden"));
+        document.body.appendChild(el);
+      }
+      el.querySelector(".a-title").textContent = title;
+      el.querySelector(".a-body").textContent = body;
+      el.classList.remove("hidden");
+      clearTimeout(window._alertTimer);
+      window._alertTimer = setTimeout(() => el.classList.add("hidden"), 7000);
+    }
+
+    async function pushNotify(title, body) {
+      showInAppAlert(title, body);
+      try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+      notifyBeep();
+      if ("Notification" in window && Notification.permission === "granted") {
+        const icon = document.getElementById("app-apple-icon")?.href || undefined;
+        const opts = { body, icon, badge: icon, tag: "aisan9-izin", renotify: true, vibrate: [200, 100, 200] };
+        try {
+          const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+          if (reg && reg.showNotification) await reg.showNotification(title, opts);
+          else new Notification(title, opts);
+        } catch (e) { try { new Notification(title, { body }); } catch (e2) {} }
+      }
+    }
+
+    function updateNotifUI() {
+      const st = document.getElementById("notif-status");
+      const btn = document.getElementById("btn-enable-notif");
+      if (!st || !btn) return;
+      if (!("Notification" in window)) {
+        st.textContent = "Browser ini belum mendukung notifikasi sistem. Di iPhone, pasang dulu ke layar utama.";
+        btn.textContent = "Tidak didukung"; btn.disabled = true; return;
+      }
+      const p = Notification.permission;
+      if (p === "granted") { st.textContent = "Aktif. Notifikasi muncul saat ada izin santri baru."; btn.textContent = "Tes"; }
+      else if (p === "denied") { st.textContent = "Diblokir. Aktifkan lewat ikon gembok di alamat web."; btn.textContent = "Diblokir"; }
+      else { st.textContent = "Dapat pemberitahuan saat ada santri izin."; btn.textContent = "Aktifkan"; }
+    }
+
+    async function enableNotifications() {
+      if (!("Notification" in window)) { updateNotifUI(); return; }
+      let p = Notification.permission;
+      if (p === "default") { try { p = await Notification.requestPermission(); } catch (e) {} }
+      updateNotifUI();
+      if (p === "granted") pushNotify("Notifikasi aktif", "Anda akan diberi tahu saat ada izin santri baru.");
+      else if (p === "denied") showToast("Notifikasi diblokir. Aktifkan lewat pengaturan situs.", true);
+    }
+
+    const _nSantri = s => ({ id: s.id, nisn: s.nisn || "", nama: s.nama || "", jk: s.jk || "Laki-laki", asrama: s.asrama || "", kelas: s.kelas || "", wali: s.wali || "", point: Number(s.point ?? 100) });
+    const _nIzin = i => ({ id: i.id, santriId: i.santriId ?? i.santri_id ?? "", nama: i.nama || "", kamar: i.kamar || "", jenis: i.jenis || "", keluar: i.keluar || "", batas: i.batas || "", kembali: i.kembali || "", keperluan: i.keperluan || "", penjemput: i.penjemput || "", status: i.status || "Sedang Izin" });
+    const _sig = (sa, ia) => JSON.stringify([sa.map(_nSantri).sort((x, y) => String(x.id).localeCompare(String(y.id))), ia.map(_nIzin).sort((x, y) => String(x.id).localeCompare(String(y.id)))]);
+    const _anyModalOpen = () => Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
+
+    async function pollRemote() {
+      if (!hasSupabaseConfig() || !(state.session && state.session.loggedIn) || document.hidden || _syncDepth > 0 || _pollBusy) return;
+      if (_needRender && !_anyModalOpen()) { _needRender = false; renderAll(); }
+      _pollBusy = true;
+      try {
+        const base = state.supabaseUrl.replace(/\/+$/, "");
+        const [rs, ri] = await Promise.all([
+          fetch(`${base}/rest/v1/aisan9_santri?select=*&order=id.asc`, { headers: sbHeaders() }),
+          fetch(`${base}/rest/v1/aisan9_perizinan?select=*&order=keluar.desc`, { headers: sbHeaders() })
+        ]);
+        if (!rs.ok || !ri.ok || _syncDepth > 0) return;
+        const sd = await rs.json(), idata = await ri.json();
+        if (!Array.isArray(sd) || !Array.isArray(idata) || (sd.length === 0 && idata.length === 0)) return;
+        if (_sig(sd, idata) === _sig(state.santri, state.izin)) { try { localStorage.setItem("aisan9_notif_ready", "1"); } catch (e) {} return; }
+
+        const ready = localStorage.getItem("aisan9_notif_ready") === "1";
+        const prev = new Map(state.izin.map(i => [i.id, i.status]));
+        const newIzin = idata.map(_nIzin);
+        const added = newIzin.filter(i => !prev.has(i.id));
+        const back = newIzin.filter(i => prev.has(i.id) && prev.get(i.id) !== i.status && i.status === "Kembali");
+
+        if (sd.length > 0) state.santri = sd.map(_nSantri);
+        if (idata.length > 0) state.izin = newIzin;
+        saveState();
+        if (_anyModalOpen()) _needRender = true; else renderAll();
+
+        if (ready) {
+          if (added.length === 1) pushNotify("Izin baru: " + (added[0].nama || "Santri"), [added[0].jenis, added[0].keperluan].filter(Boolean).join(" · ") || "Ada santri yang baru izin.");
+          else if (added.length > 1) pushNotify(added.length + " izin baru", added.slice(0, 3).map(i => i.nama).filter(Boolean).join(", "));
+          else if (back.length > 0) pushNotify("Santri kembali", back.map(i => i.nama).filter(Boolean).slice(0, 3).join(", ") + " sudah kembali.");
+        }
+        try { localStorage.setItem("aisan9_notif_ready", "1"); } catch (e) {}
+      } catch (e) {
+      } finally { _pollBusy = false; }
+    }
+
+    // Konfigurasi database otomatis: admin cukup 1x menaruh config.json, semua HP lain langsung terhubung
+    async function loadRemoteConfig() {
+      try {
+        const r = await fetch("./config.json", { cache: "no-store" });
+        if (!r.ok) return;
+        const c = await r.json();
+        const url = String(c.supabaseUrl || c.url || "").trim().replace(/\/+$/, "");
+        const key = String(c.supabaseKey || c.key || "").trim();
+        if (!url.startsWith("http") || !key || state.dbUnlockedByPengurus) return;
+        if (state.supabaseUrl !== url || state.supabaseKey !== key) {
+          state.supabaseUrl = url; state.supabaseKey = key; state.gsLocked = true;
+          saveState();
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById("btn-download-config-json")?.addEventListener("click", () => {
+      if (!isPengurus()) { showToast("Khusus role Pengurus Perizinan.", true); return; }
+      if (!hasSupabaseConfig()) { showToast("Isi dan simpan Project URL & Anon Key dulu.", true); return; }
+      const blob = new Blob([JSON.stringify({ supabaseUrl: state.supabaseUrl, supabaseKey: state.supabaseKey }, null, 2)], { type: "application/json" });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = u; a.download = "config.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(u);
+      showToast("config.json diunduh. Taruh di folder Vercel lalu deploy 1x.");
+    });
+
+    document.getElementById("btn-install-app")?.addEventListener("click", () => triggerPwaInstall());
+    document.getElementById("btn-enable-notif")?.addEventListener("click", () => enableNotifications());
+
     // Initialize App
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
+      await loadRemoteConfig();
       renderAll();
-    if (state.session && state.session.loggedIn && hasSupabaseConfig()) { syncWithGoogleSheets("pull", true); }
+      updateNotifUI();
+      updatePwaInstallUI();
+      if (state.session && state.session.loggedIn && hasSupabaseConfig()) { syncWithGoogleSheets("pull", true); }
+      setInterval(pollRemote, 8000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) pollRemote(); });
+      window.addEventListener("online", pollRemote);
     });
   </script>
 </body>
