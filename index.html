@@ -280,15 +280,19 @@
           </div>
         </div>
 
-        <!-- Riwayat Izin Santri -->
+        <!-- Riwayat Izin Santri: 5 terakhir -->
         <div>
-          <button id="btn-see-all-history" type="button" class="w-full bg-white rounded-2xl card-shadow border border-slate-100 px-4 py-4 flex items-center justify-between active:scale-[0.99] transition">
-            <span class="flex items-center gap-2">
-              <i data-lucide="clipboard-list" class="w-5 h-5 text-[#0d6b38]"></i>
-              <span class="text-sm font-bold text-slate-800">Riwayat Izin Santri</span>
-            </span>
-            <i data-lucide="arrow-right" class="w-4 h-4 text-[#0d6b38]"></i>
-          </button>
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="clipboard-list" class="w-4 h-4 text-[#0d6b38]"></i>
+              <h2 class="text-sm font-bold text-slate-800">Riwayat Izin Santri</h2>
+            </div>
+            <button id="btn-see-all-history" type="button" aria-label="Lihat semua riwayat izin" class="inline-flex items-center gap-1 pl-3 pr-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#0d6b38] active:scale-95 transition">
+              <span>Semua</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="home-recent-list" class="space-y-2.5"></div>
         </div>
       </section>
 
@@ -884,16 +888,6 @@
         </button>
       </div>
 
-      <!-- Mode Toggle: Scan Izin vs Scan Kembali -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100">
-        <button type="button" data-scan-mode="izin" class="scan-mode-btn py-2 px-3 rounded-xl text-xs font-bold bg-[#0d6b38] text-white shadow-sm transition">
-          Scan Izin Keluar
-        </button>
-        <button type="button" data-scan-mode="kembali" class="scan-mode-btn py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-800 transition">
-          Scan Kembali
-        </button>
-      </div>
-
       <div id="qr-file-reader" class="hidden"></div>
 
       <!-- Kamera Scan Live (Suport Sistem HP Android / iOS) -->
@@ -954,6 +948,16 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- Mode Scan (di bawah kamera): Izin Keluar vs Kembali -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100">
+          <button type="button" data-scan-mode="izin" class="scan-mode-btn py-3.5 px-3 rounded-xl text-sm font-bold bg-[#0d6b38] text-white shadow-md transition">
+            Scan Izin Keluar
+          </button>
+          <button type="button" data-scan-mode="kembali" class="scan-mode-btn py-3.5 px-3 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-800 transition">
+            Scan Kembali
+          </button>
         </div>
 
         <!-- Alternatif Kamera Foto Langsung & Galeri -->
@@ -1178,8 +1182,8 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden max-w-xs w-[90%] bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl items-center gap-2.5">
-    <i data-lucide="check-circle-2" id="toast-icon" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden max-w-sm w-[92%] bg-slate-900/95 backdrop-blur text-white text-[13px] leading-snug font-medium px-4 py-3.5 rounded-2xl shadow-2xl border border-white/10 items-center gap-3">
+    <i data-lucide="check-circle-2" id="toast-icon" class="w-5 h-5 text-emerald-400 shrink-0"></i>
     <span id="toast-message" class="flex-1">Berhasil!</span>
   </div>
 
@@ -1289,6 +1293,10 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       }
     };
 
+    // Data izin contoh lama (hanya untuk dibersihkan otomatis, tidak lagi dipakai sebagai data awal)
+    const LEGACY_DEMO_IZIN = {"IZN-001": {"nama": "Muhammad Rizky", "keluar": "2026-12-13T08:00"}, "IZN-002": {"nama": "Ahmad Zaki Mubarok", "keluar": "2026-12-14T09:00"}, "IZN-003": {"nama": "Fajar Shodiq", "keluar": "2026-12-11T10:00"}, "IZN-004": {"nama": "Luthfi Hakim", "keluar": "2026-12-14T13:00"}, "IZN-005": {"nama": "Nabil Al-Faruq", "keluar": "2026-12-15T07:30"}, "IZN-006": {"nama": "Bagas Aditya", "keluar": "2026-12-12T14:00"}, "IZN-007": {"nama": "Muhammad Rizky", "keluar": "2026-12-14T08:00"}, "IZN-008": {"nama": "Ilham Maulana", "keluar": "2026-12-14T09:30"}, "IZN-009": {"nama": "Rafi Ramadhan", "keluar": "2026-12-12T08:00"}, "IZN-010": {"nama": "Zaidan Al-Hafidz", "keluar": "2026-12-14T10:00"}};
+    const isLegacyDemoIzin = (i) => { const d = LEGACY_DEMO_IZIN[i.id]; return !!d && d.nama === i.nama && d.keluar === i.keluar; };
+
     const DEFAULT_DATA = {
       session: {
         loggedIn: false,
@@ -1319,18 +1327,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         { id: "SNT-008", nisn: "0081234508", nama: "Rafi Ramadhan", jk: "Laki-laki", asrama: "Al-Ghazali 01", kelas: "X IPS 1", wali: "Ibu Dewi (0815-6677-8899)", point: 100 },
         { id: "SNT-009", nisn: "0081234509", nama: "Zaidan Al-Hafidz", jk: "Laki-laki", asrama: "Ibnu Sina 04", kelas: "XII IPA 1", wali: "Bpk. Karim (0817-3344-5566)", point: 100 }
       ],
-      izin: [
-        { id: "IZN-001", santriId: "SNT-001", nama: "Muhammad Rizky", kamar: "Al-Farabi 01", jenis: "Izin Pulang", keluar: "2026-12-13T08:00", batas: "2026-12-15T17:00", kembali: "", keperluan: "Acara pernikahan kakak kandung", penjemput: "Bpk. Hendra (0812-3456-7890)", status: "Sedang Izin" },
-        { id: "IZN-002", santriId: "SNT-002", nama: "Ahmad Zaki Mubarok", kamar: "Al-Khawarizmi 03", jenis: "Izin Sementara", keluar: "2026-12-14T09:00", batas: "2026-12-14T16:00", kembali: "", keperluan: "Periksa gigi di Klinik Utama", penjemput: "Ustadz Pendamping", status: "Sedang Izin" },
-        { id: "IZN-003", santriId: "SNT-003", nama: "Fajar Shodiq", kamar: "Ibnu Sina 02", jenis: "Izin Pulang", keluar: "2026-12-11T10:00", batas: "2026-12-13T17:00", kembali: "", keperluan: "Menjenguk nenek sakit", penjemput: "Bpk. Rahmat (0852-1122-3344)", status: "Terlambat" },
-        { id: "IZN-004", santriId: "SNT-004", nama: "Luthfi Hakim", kamar: "Al-Ghazali 04", jenis: "Izin Sementara", keluar: "2026-12-14T13:00", batas: "2026-12-14T17:00", kembali: "", keperluan: "Mengurus KTP & berkas sekolah", penjemput: "Bpk. Anwar (0819-4455-6677)", status: "Sedang Izin" },
-        { id: "IZN-005", santriId: "SNT-005", nama: "Nabil Al-Faruq", kamar: "Al-Farabi 02", jenis: "Izin Pulang", keluar: "2026-12-15T07:30", batas: "2026-12-17T17:00", kembali: "", keperluan: "Kepentingan keluarga di Palembang", penjemput: "Ibu Aminah (0821-7788-9900)", status: "Sedang Izin" },
-        { id: "IZN-006", santriId: "SNT-006", nama: "Bagas Aditya", kamar: "Ibnu Khaldun 01", jenis: "Izin Sementara", keluar: "2026-12-12T14:00", batas: "2026-12-12T17:00", kembali: "2026-12-12T16:40", keperluan: "Membeli kitab & perlengkapan tulis", penjemput: "Mandiri (Rombongan)", status: "Kembali" },
-        { id: "IZN-007", santriId: "SNT-001", nama: "Muhammad Rizky", kamar: "Al-Farabi 01", jenis: "Libur Semester 1", keluar: "2026-12-14T08:00", batas: "2026-12-28T17:00", kembali: "", keperluan: "Liburan Semester Ganjil", penjemput: "Bpk. Hendra (0812-3456-7890)", status: "Sedang Izin" },
-        { id: "IZN-008", santriId: "SNT-007", nama: "Ilham Maulana", kamar: "Al-Farabi 03", jenis: "Izin Sementara", keluar: "2026-12-14T09:30", batas: "2026-12-14T15:30", kembali: "", keperluan: "Izin Sementara", penjemput: "Bpk. Yusuf", status: "Sedang Izin" },
-        { id: "IZN-009", santriId: "SNT-008", nama: "Rafi Ramadhan", kamar: "Al-Ghazali 01", jenis: "Izin Pulang", keluar: "2026-12-12T08:00", batas: "2026-12-13T17:00", kembali: "2026-12-13T16:00", keperluan: "Izin Pulang", penjemput: "Ibu Dewi", status: "Kembali" },
-        { id: "IZN-010", santriId: "SNT-009", nama: "Zaidan Al-Hafidz", kamar: "Ibnu Sina 04", jenis: "Libur Semester 2", keluar: "2026-12-14T10:00", batas: "2026-12-25T17:00", kembali: "", keperluan: "Libur Semester 2", penjemput: "Bpk. Karim", status: "Sedang Izin" }
-      ],
+      izin: [      ],
       monthlyHistory: [
         { month: "Jul", pulang: 14, keluar: 6 },
         { month: "Agu", pulang: 15, keluar: 7 },
@@ -1342,6 +1339,12 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     };
 
     let state = loadState();
+    // Aplikasi masih ada di riwayat HP (belum ditutup) -> tetap masuk. Sudah ditutup lalu dibuka lagi -> minta login.
+    try {
+      if (state.session && state.session.loggedIn && !sessionStorage.getItem("aisan9_alive")) {
+        state.session.loggedIn = false;
+      }
+    } catch (e) {}
     let currentTab = "home";
     let currentFilter = "Semua";
     let searchQuery = "";
@@ -1399,6 +1402,12 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         }
       } catch (e) {}
 
+      // Bersihkan data izin contoh lama satu kali (data asli yang Anda input tidak disentuh)
+      if (!base.demoIzinCleared) {
+        base.izin = (base.izin || []).filter(i => !isLegacyDemoIzin(i));
+        base.demoIzinCleared = true;
+      }
+
       // 1. Cek parameter ?db= pada URL (auto-lock permanen saat dibuka di HP lain)
       try {
         const params = new URLSearchParams(window.location.search);
@@ -1445,7 +1454,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       const toastIcon = document.getElementById("toast-icon");
       toastMsg.textContent = msg;
       toastIcon.setAttribute("data-lucide", isError ? "alert-circle" : "check-circle-2");
-      toastIcon.className = isError ? "w-4 h-4 text-rose-400 shrink-0" : "w-4 h-4 text-emerald-400 shrink-0";
+      toastIcon.className = isError ? "w-5 h-5 text-rose-400 shrink-0" : "w-5 h-5 text-emerald-400 shrink-0";
       toast.classList.remove("hidden");
       toast.classList.add("flex");
       if (window.lucide) lucide.createIcons();
@@ -1453,7 +1462,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       window._toastTimer = setTimeout(() => {
         toast.classList.add("hidden");
         toast.classList.remove("flex");
-      }, 3000);
+      }, 3500);
     }
 
     function formatDateTime(isoStr) {
@@ -1815,10 +1824,10 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
 
     function renderHomeRecent() {
       const container = document.getElementById("home-recent-list");
-      if (!container) return; // Home hanya menampilkan tulisan "Riwayat Izin Santri"
-      const recent = state.izin.slice(0, 4);
+      if (!container) return;
+      const recent = state.izin.slice(0, 5);
       if (recent.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data perizinan.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada riwayat izin. Data muncul setelah izin pertama dimasukkan.</div>`;
         return;
       }
       container.innerHTML = recent.map(createIzinCardHTML).join("");
@@ -1838,7 +1847,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Tidak ada perizinan yang cocok dengan filter.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">${state.izin.length === 0 ? "Belum ada data izin. Riwayat akan muncul setelah data izin dimasukkan." : "Tidak ada perizinan yang cocok dengan filter."}</div>`;
         return;
       }
       container.innerHTML = filtered.map(createIzinCardHTML).join("");
@@ -1862,10 +1871,15 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         countsMap[key] = (countsMap[key] || 0) + 1;
       });
 
-      const top9 = Object.entries(countsMap)
-        .map(([nama, total]) => ({ nama, total }))
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 9);
+      // Belum ada izin sama sekali -> tampilkan 9 nama contoh; otomatis berganti data asli saat izin pertama masuk
+      const isDemoChart = state.izin.length === 0;
+      const DEMO_CHART = [["Muhammad Rizky", 8], ["Ahmad Zaki Mubarok", 7], ["Fajar Shodiq", 6], ["Luthfi Hakim", 5], ["Nabil Al-Faruq", 5], ["Bagas Aditya", 4], ["Ilham Maulana", 3], ["Rafi Ramadhan", 2], ["Zaidan Al-Hafidz", 2]];
+      const top9 = isDemoChart
+        ? DEMO_CHART.map(([nama, total]) => ({ nama, total }))
+        : Object.entries(countsMap)
+            .map(([nama, total]) => ({ nama, total }))
+            .sort((a, b) => b.total - a.total)
+            .slice(0, 9);
 
       const labels = top9.length > 0 ? top9.map(s => s.nama) : ["Belum ada data"];
       const dataVals = top9.length > 0 ? top9.map(s => s.total) : [0];
@@ -1875,7 +1889,9 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       if (badgeWrap) {
         badgeWrap.innerHTML = top9.length === 0
           ? `<p id="chart-summary-text" class="font-medium text-slate-400">Belum ada data izin 1 bulan terakhir</p>`
-          : `<p id="chart-summary-text" class="text-[11px] font-medium text-slate-500">Periode: 30 hari terakhir · Total ${recentMonthIzin.length} izin tercatat</p>`;
+          : isDemoChart
+            ? `<p id="chart-summary-text" class="text-[11px] font-medium text-amber-700">Contoh data demo · otomatis berganti data asli saat izin pertama dimasukkan</p>`
+            : `<p id="chart-summary-text" class="text-[11px] font-medium text-slate-500">Periode: 30 hari terakhir · Total ${recentMonthIzin.length} izin tercatat</p>`;
       }
 
       if (monthlyChartInstance) {
@@ -2704,8 +2720,8 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       document.querySelectorAll(".scan-mode-btn").forEach(btn => {
         const active = btn.dataset.scanMode === currentScanMode;
         btn.className = active
-          ? "scan-mode-btn py-2 px-3 rounded-xl text-xs font-bold bg-[#0d6b38] text-white shadow-sm transition"
-          : "scan-mode-btn py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-800 transition";
+          ? "scan-mode-btn py-3.5 px-3 rounded-xl text-sm font-bold bg-[#0d6b38] text-white shadow-md transition"
+          : "scan-mode-btn py-3.5 px-3 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-800 transition";
       });
       const currentVal = document.getElementById("scan-code-input")?.value;
       if (currentVal && currentVal.trim()) {
@@ -4493,6 +4509,7 @@ self.addEventListener('notificationclick', (e) => {
       errEl.classList.add("hidden");
       document.getElementById("login-pin").value = "";
       state.session = { loggedIn: true, roleKey: preset.key };
+      try { sessionStorage.setItem("aisan9_alive", "1"); } catch (e) {}
       state.profile.name = enteredName;
       state.profile.role = preset.roleSubtitle;
       saveState();
@@ -4519,6 +4536,7 @@ self.addEventListener('notificationclick', (e) => {
 
     document.getElementById("btn-logout").addEventListener("click", () => {
       state.session = { loggedIn: false, roleKey: selectedLoginRole };
+      try { sessionStorage.removeItem("aisan9_alive"); } catch (e) {}
       saveState();
       applyAuthView();
       if (window.lucide) lucide.createIcons();
@@ -4558,7 +4576,8 @@ self.addEventListener('notificationclick', (e) => {
         o.type = n.type || "sine";
         o.frequency.value = n.f;
         g.gain.setValueAtTime(0.0001, t0 + n.t);
-        g.gain.exponentialRampToValueAtTime(vol, t0 + n.t + 0.015);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + n.t + 0.01);
+        g.gain.setValueAtTime(vol, t0 + n.t + Math.max(0.02, n.d - 0.03)); // tahan nada penuh agar terdengar seperti "teeet"
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.t + n.d);
         o.connect(g); g.connect(c.destination);
         o.start(t0 + n.t); o.stop(t0 + n.t + n.d + 0.02);
@@ -4566,9 +4585,10 @@ self.addEventListener('notificationclick', (e) => {
     }
 
     function playScanSound(kind) {
-      if (kind === "ok") playTones([{ f: 988, t: 0, d: 0.09 }, { f: 1319, t: 0.1, d: 0.14 }]);
-      else if (kind === "error") playTones([{ f: 220, t: 0, d: 0.25, type: "square" }], 0.12);
-      else if (kind === "return") playTones([{ f: 784, t: 0, d: 0.09 }, { f: 1047, t: 0.1, d: 0.09 }, { f: 1319, t: 0.2, d: 0.14 }]);
+      // Bunyi keras ala scanner kasir: "teeet!" satu nada tinggi yang panjang
+      if (kind === "ok") playTones([{ f: 2400, t: 0, d: 0.28, type: "square" }], 0.55);
+      else if (kind === "error") playTones([{ f: 300, t: 0, d: 0.16, type: "square" }, { f: 300, t: 0.22, d: 0.16, type: "square" }], 0.45);
+      else if (kind === "return") playTones([{ f: 2000, t: 0, d: 0.12, type: "square" }, { f: 2600, t: 0.14, d: 0.2, type: "square" }], 0.5);
     }
 
     function announceReturn(nama) {
@@ -4584,28 +4604,43 @@ self.addEventListener('notificationclick', (e) => {
       } catch (e) {}
     }
 
-    function notifyBeep() { playTones([{ f: 880, t: 0, d: 0.18 }], 0.1); }
+    function notifyBeep() { playTones([{ f: 1200, t: 0, d: 0.2, type: "square" }], 0.3); }
 
-    function showInAppAlert(title, body) {
-      let el = document.getElementById("in-app-alert");
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "in-app-alert";
-        el.className = "fixed top-3 inset-x-3 max-w-md mx-auto z-[70] bg-[#0d6b38] text-white rounded-2xl px-4 py-3 shadow-2xl flex items-start gap-3 modal-slide-up";
-        el.style.marginTop = "env(safe-area-inset-top, 0px)";
-        el.innerHTML = '<div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🔔</div><div class="min-w-0 flex-1"><p class="a-title text-sm font-bold"></p><p class="a-body text-xs text-emerald-50/95 mt-0.5 break-words"></p></div>';
-        el.addEventListener("click", () => el.classList.add("hidden"));
-        document.body.appendChild(el);
+    function showInAppAlert(title, body, type = "izin") {
+      let stack = document.getElementById("alert-stack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "alert-stack";
+        stack.className = "fixed inset-x-3 top-3 max-w-md mx-auto z-[70] flex flex-col gap-2 pointer-events-none";
+        stack.style.marginTop = "env(safe-area-inset-top, 0px)";
+        document.body.appendChild(stack);
       }
-      el.querySelector(".a-title").textContent = title;
-      el.querySelector(".a-body").textContent = body;
-      el.classList.remove("hidden");
-      clearTimeout(window._alertTimer);
-      window._alertTimer = setTimeout(() => el.classList.add("hidden"), 7000);
+      const theme = type === "kembali" ? { bar: "bg-emerald-500", ic: "bg-emerald-50 text-emerald-600", icon: "✔", label: "Kembali" } : { bar: "bg-amber-500", ic: "bg-amber-50 text-amber-600", icon: "🔔", label: "Izin Baru" };
+      const card = document.createElement("div");
+      card.className = "pointer-events-auto relative overflow-hidden bg-white rounded-2xl shadow-2xl border border-slate-100 flex items-stretch modal-slide-up";
+      card.innerHTML = '<span class="w-1.5 shrink-0 ' + theme.bar + '"></span>' +
+        '<div class="flex items-start gap-3 p-3.5 flex-1 min-w-0">' +
+          '<div class="w-10 h-10 rounded-xl ' + theme.ic + ' flex items-center justify-center text-lg shrink-0">' + theme.icon + '</div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex items-center justify-between gap-2"><p class="a-label text-[10px] font-bold uppercase tracking-wider text-slate-400"></p><p class="text-[10px] text-slate-400">Baru saja</p></div>' +
+            '<p class="a-title text-sm font-bold text-slate-800 leading-snug mt-0.5"></p>' +
+            '<p class="a-body text-xs text-slate-600 leading-relaxed mt-1" style="white-space:pre-line"></p>' +
+          '</div>' +
+          '<button type="button" class="a-close w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-xs flex items-center justify-center shrink-0" aria-label="Tutup">✕</button>' +
+        '</div>';
+      card.querySelector(".a-label").textContent = theme.label;
+      card.querySelector(".a-title").textContent = title;
+      card.querySelector(".a-body").textContent = body;
+      const close = () => card.remove();
+      card.querySelector(".a-close").addEventListener("click", (e) => { e.stopPropagation(); close(); });
+      card.addEventListener("click", close);
+      stack.prepend(card);
+      while (stack.children.length > 3) stack.lastElementChild.remove();
+      setTimeout(close, 8000);
     }
 
-    async function pushNotify(title, body) {
-      showInAppAlert(title, body);
+    async function pushNotify(title, body, type = "izin") {
+      showInAppAlert(title, body, type);
       try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
       notifyBeep();
       if ("Notification" in window && Notification.permission === "granted") {
@@ -4674,9 +4709,22 @@ self.addEventListener('notificationclick', (e) => {
         if (_anyModalOpen()) _needRender = true; else renderAll();
 
         if (ready) {
-          if (added.length === 1) pushNotify("Izin baru: " + (added[0].nama || "Santri"), [added[0].jenis, added[0].keperluan].filter(Boolean).join(" · ") || "Ada santri yang baru izin.");
-          else if (added.length > 1) pushNotify(added.length + " izin baru", added.slice(0, 3).map(i => i.nama).filter(Boolean).join(", "));
-          else if (back.length > 0) pushNotify("Santri kembali", back.map(i => i.nama).filter(Boolean).slice(0, 3).join(", ") + " sudah kembali.");
+          const fmt = (i) => [
+            i.jenis ? "Jenis: " + i.jenis : "",
+            i.kamar ? "Asrama: " + i.kamar : "",
+            i.keperluan ? "Keperluan: " + i.keperluan : "",
+            i.batas ? "Kembali paling lambat: " + formatDateTime(i.batas) : ""
+          ].filter(Boolean).join("\n");
+          if (added.length === 1) pushNotify("Izin baru: " + (added[0].nama || "Santri"), fmt(added[0]) || "Ada santri yang baru izin.", "izin");
+          else if (added.length > 1) {
+            const lines = added.slice(0, 4).map(i => "• " + (i.nama || "Santri") + (i.jenis ? " (" + i.jenis + ")" : ""));
+            if (added.length > 4) lines.push("+ " + (added.length - 4) + " lainnya");
+            pushNotify(added.length + " izin baru", lines.join("\n"), "izin");
+          } else if (back.length > 0) {
+            const lines = back.slice(0, 4).map(i => "• " + (i.nama || "Santri") + " sudah kembali ke pondok");
+            if (back.length > 4) lines.push("+ " + (back.length - 4) + " lainnya");
+            pushNotify(back.length === 1 ? "Santri kembali" : back.length + " santri kembali", lines.join("\n"), "kembali");
+          }
         }
         try { localStorage.setItem("aisan9_notif_ready", "1"); } catch (e) {}
       } catch (e) {
@@ -4714,9 +4762,25 @@ self.addEventListener('notificationclick', (e) => {
     document.getElementById("btn-install-app")?.addEventListener("click", () => triggerPwaInstall());
     document.getElementById("btn-enable-notif")?.addEventListener("click", () => enableNotifications());
 
+    async function purgeLegacyDemoIzinRemote() {
+      if (!hasSupabaseConfig() || state.demoIzinRemoteCleared) return;
+      try {
+        const base = state.supabaseUrl.replace(/\/+$/, "");
+        const ids = Object.keys(LEGACY_DEMO_IZIN).map(x => '"' + x + '"').join(",");
+        const r = await fetch(`${base}/rest/v1/aisan9_perizinan?select=id,nama,keluar&id=in.(${encodeURIComponent(ids)})`, { headers: sbHeaders() });
+        if (!r.ok) return;
+        const rows = await r.json();
+        const demoOnly = (Array.isArray(rows) ? rows : []).filter(isLegacyDemoIzin).map(x => x.id);
+        if (demoOnly.length) await deleteSupabaseRows("aisan9_perizinan", demoOnly);
+        state.demoIzinRemoteCleared = true;
+        saveState();
+      } catch (e) {}
+    }
+
     // Initialize App
     window.addEventListener("DOMContentLoaded", async () => {
       await loadRemoteConfig();
+      await purgeLegacyDemoIzinRemote();
       renderAll();
       updateNotifUI();
       updatePwaInstallUI();
