@@ -73,6 +73,11 @@
       from { transform: translateY(24px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
+    @keyframes slideDown {
+      from { transform: translateY(-24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-slide-down { animation: slideDown 0.22s ease-out; }
     .modal-slide-up {
       animation: slideUp 0.22s ease-out;
     }
@@ -165,6 +170,7 @@
 
   <!-- App Shell (Mobile-First Container) -->
   <div id="app-shell" class="hidden w-full max-w-md mx-auto min-h-screen bg-[#f6f8f7] relative flex flex-col shadow-2xl overflow-x-hidden pb-28">
+    <div id="net-banner" class="hidden text-center text-[11px] font-semibold leading-snug px-3 py-2"></div>
 
     <!-- Top Emerald Header -->
     <header class="islamic-pattern text-white pt-4 pb-10 px-4 relative">
@@ -876,8 +882,8 @@
   </div>
 
   <!-- MODAL: Scan Izin & Kembali (QR & Barcode NISN) -->
-  <div id="modal-scan" class="fixed inset-0 bg-black/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-slide-up max-h-[92vh] overflow-y-auto space-y-3.5">
+  <div id="modal-scan" class="fixed inset-0 bg-black/50 z-50 hidden items-start justify-center p-0 sm:p-4" style="padding-top: env(safe-area-inset-top, 0px)">
+    <div class="bg-white w-full max-w-md rounded-b-3xl sm:rounded-3xl p-5 modal-slide-down max-h-[92vh] overflow-y-auto space-y-3.5">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-slate-800">Scan Izin &amp; Kembali</h3>
@@ -1144,8 +1150,8 @@
   </div>
 
   <!-- MODAL: Semua Riwayat Izin (Dari Home / Stat Card) -->
-  <div id="modal-all-izin" class="fixed inset-0 bg-black/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-slide-up max-h-[88vh] flex flex-col">
+  <div id="modal-all-izin" class="fixed inset-0 bg-black/50 z-50 hidden items-start justify-center p-0 sm:p-4" style="padding-top: env(safe-area-inset-top, 0px)">
+    <div class="bg-white w-full max-w-md rounded-b-3xl sm:rounded-3xl p-5 modal-slide-down max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-bold text-slate-800">Riwayat &amp; Daftar Izin</h3>
         <button type="button" data-close-modal="modal-all-izin" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
@@ -1221,7 +1227,14 @@
           ]
         };
         if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
+          navigator.serviceWorker.register("./sw.js")
+            .then(() => navigator.serviceWorker.ready)
+            .then(reg => {
+              // Simpan semua pustaka (Tailwind, ikon, grafik, scan) agar aplikasi bisa dibuka tanpa internet
+              const urls = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')].map(el => el.src || el.href);
+              if (reg.active) reg.active.postMessage({ type: "CACHE_URLS", urls });
+            })
+            .catch(() => {});
         } else {
           const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
           const linkEl = document.getElementById("pwa-manifest");
@@ -1516,14 +1529,16 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     }
 
     async function deleteSupabaseRow(table, id) {
-      if (!hasSupabaseConfig() || !id) return;
+      if (!hasSupabaseConfig() || !id) return true;
+      if (navigator.onLine === false) { queuePendingDelete(table, [id]); return false; }
       try {
         const base = state.supabaseUrl.replace(/\/+$/, "");
-        await fetch(`${base}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          headers: sbHeaders()
-        });
-      } catch (e) {}
+        const r = await fetch(`${base}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: sbHeaders() });
+        return r.ok;
+      } catch (e) {
+        queuePendingDelete(table, [id]);
+        return false;
+      }
     }
 
     let lastSupabaseSyncAt = "";
@@ -1531,7 +1546,9 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     function updateLastSyncLabel() {
       const el = document.getElementById("sb-last-sync");
       if (!el) return;
-      if (!hasSupabaseConfig()) {
+      if (hasSupabaseConfig() && hasPending()) {
+        el.textContent = "Ada data yang belum terkirim ke database. Dikirim otomatis saat jaringan tersedia.";
+      } else if (!hasSupabaseConfig()) {
         el.textContent = "Masukkan Project URL & Anon Key Supabase untuk sinkronisasi otomatis.";
       } else if (lastSupabaseSyncAt) {
         el.textContent = `Terakhir sinkron: ${lastSupabaseSyncAt} (otomatis tersimpan ke Supabase)`;
@@ -1600,6 +1617,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
           }
           lastSupabaseSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
           if (!silent) showToast("Data tersimpan ke Supabase!");
+          return true;
         } else {
           const [resSantri, resIzin] = await Promise.all([
             fetch(`${base}/rest/v1/aisan9_santri?select=*&order=id.asc`, { headers: sbHeaders() }),
@@ -1655,7 +1673,9 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       } catch (err) {
         const msg = String(err?.message || "");
         if (!silent) {
-          if (msg.includes("404")) {
+          if (navigator.onLine === false || /Failed to fetch|NetworkError|Load failed|network/i.test(msg)) {
+            showToast(mode === "push" ? "Offline: data tersimpan di HP & dikirim otomatis saat ada jaringan." : "Sedang offline. Data di HP tetap bisa dipakai.");
+          } else if (msg.includes("404")) {
             showToast("Tabel Supabase belum dibuat. Buka SQL & Panduan lalu klik Run.", true);
           } else if (msg.includes("401") || msg.includes("403")) {
             showToast("Anon Key Supabase salah atau akses SQL belum dijalankan.", true);
@@ -1663,6 +1683,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
             showToast("Gagal sinkron ke Supabase. Periksa URL, Anon Key & internet.", true);
           }
         }
+        return false;
       } finally {
         if (syncIcon) syncIcon.classList.remove("animate-spin-sync");
         updateLastSyncLabel();
@@ -3169,8 +3190,10 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
         return;
       }
 
-      const nextNum = state.izin.length + 1;
-      const newId = "IZN-" + String(nextNum).padStart(3, "0");
+      const maxNum = state.izin.reduce((m, i) => { const n = parseInt(String(i.id).replace(/^IZN-/, ""), 10); return isNaN(n) ? m : Math.max(m, n); }, 0);
+      let newId = "IZN-" + String(maxNum + 1).padStart(3, "0");
+      // Saat offline/menunggu kirim, beri akhiran acak agar tidak bentrok dengan HP lain
+      if (navigator.onLine === false || hasPending() || state.izin.some(i => i.id === newId)) newId += "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
       const newItem = {
         id: newId,
         santriId: santri.id,
@@ -3566,15 +3589,50 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       openModal("modal-install-guide");
     });
 
-    const SW_CODE = `const CACHE_NAME = 'aisan9-pwa-v1';
+    const SW_CODE = `const CACHE_NAME = 'aisan9-pwa-v2';
+const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(self.clients.claim());
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+function putCache(key, res) {
+  if (res && (res.ok || res.type === 'opaque')) {
+    const copy = res.clone();
+    caches.open(CACHE_NAME).then((c) => c.put(key, copy)).catch(() => {});
+  }
+  return res;
+}
+function fetchTimeout(req, ms) {
+  return Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
 self.addEventListener('fetch', (e) => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const same = url.origin === self.location.origin;
+  if (!same && CDN_HOSTS.indexOf(url.hostname) === -1) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetchTimeout(req, 4000).then((res) => putCache('./index.html', res)).catch(() => caches.match('./index.html').then((r) => r || caches.match('./'))));
+    return;
+  }
+  if (same) {
+    e.respondWith(fetch(req).then((res) => putCache(req, res)).catch(() => caches.match(req)));
+    return;
+  }
+  e.respondWith(caches.match(req).then((cached) => {
+    const net = fetch(req).then((res) => putCache(req, res)).catch(() => cached);
+    return cached || net;
+  }));
+});
+self.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type === 'CACHE_URLS' && Array.isArray(d.urls)) {
+    e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(d.urls.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => c.put(u, r)).catch(() => {})))));
+  }
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
@@ -4028,18 +4086,25 @@ self.addEventListener('notificationclick', (e) => {
       }
     });
 
-    async function deleteSupabaseRows(table, ids) {
+    async function deleteSupabaseRows(table, ids, queue = true) {
       if (!hasSupabaseConfig()) return true;
+      if (navigator.onLine === false) { if (queue) queuePendingDelete(table, ids); return false; }
       const base = state.supabaseUrl.replace(/\/+$/, "");
       let ok = true;
       _syncDepth++;
       try {
         for (let i = 0; i < ids.length; i += 50) {
           const list = ids.slice(i, i + 50).map(x => '"' + String(x).replace(/"/g, "") + '"').join(",");
-          const r = await fetch(`${base}/rest/v1/${table}?id=in.(${encodeURIComponent(list)})`, { method: "DELETE", headers: sbHeaders() });
-          if (!r.ok) ok = false;
+          try {
+            const r = await fetch(`${base}/rest/v1/${table}?id=in.(${encodeURIComponent(list)})`, { method: "DELETE", headers: sbHeaders() });
+            if (!r.ok) ok = false;
+          } catch (e) {
+            ok = false;
+            if (queue) queuePendingDelete(table, ids.slice(i));
+            break;
+          }
         }
-      } catch (e) { ok = false; } finally { _syncDepth--; }
+      } finally { _syncDepth--; }
       return ok;
     }
 
@@ -4059,7 +4124,7 @@ self.addEventListener('notificationclick', (e) => {
       showToast(ids.length > 1 ? `${ids.length} data santri dihapus.` : "Data santri dihapus.");
       if (hasSupabaseConfig()) {
         const ok = await deleteSupabaseRows("aisan9_santri", ids);
-        if (!ok) showToast("Terhapus di HP ini, tetapi gagal di server. Periksa koneksi lalu coba lagi.", true);
+        if (!ok) showToast("Terhapus di HP. Penghapusan di database dilanjutkan otomatis saat jaringan tersedia.");
       }
     });
 
@@ -4546,11 +4611,81 @@ self.addEventListener('notificationclick', (e) => {
     // ==========================================
     // 9. NOTIFIKASI, AUTO-SYNC, KONFIGURASI OTOMATIS, INSTAL
     // ==========================================
-    let _syncDepth = 0, _pollBusy = false, _needRender = false;
+    let _syncDepth = 0, _pollBusy = false, _needRender = false, _flushing = false, _pushSeq = 0;
+
+    function hasPending() {
+      const d = state.pendingDeletes || {};
+      return Boolean(state.pendingPush) || ((d.aisan9_santri || []).length + (d.aisan9_perizinan || []).length) > 0;
+    }
+
+    function queuePendingDelete(table, ids) {
+      if (!state.pendingDeletes) state.pendingDeletes = { aisan9_santri: [], aisan9_perizinan: [] };
+      const arr = state.pendingDeletes[table] || (state.pendingDeletes[table] = []);
+      ids.forEach(id => { if (!arr.includes(id)) arr.push(id); });
+      saveState();
+      updateNetBanner();
+    }
+
+    function updateNetBanner() {
+      const el = document.getElementById("net-banner");
+      if (!el) return;
+      const offline = navigator.onLine === false;
+      const pending = hasSupabaseConfig() && hasPending();
+      if (offline) {
+        el.className = "text-center text-[11px] font-semibold leading-snug px-3 py-2 bg-amber-100 text-amber-900";
+        el.textContent = "📴 Mode offline · data tetap tersimpan di HP dan dikirim otomatis saat ada jaringan";
+      } else if (pending) {
+        el.className = "text-center text-[11px] font-semibold leading-snug px-3 py-2 bg-sky-100 text-sky-900";
+        el.textContent = "⏳ Mengirim data tertunda ke database…";
+      } else {
+        el.className = "hidden";
+        el.textContent = "";
+      }
+    }
+
+    // Kirim semua perubahan yang dibuat saat offline (hapus dulu, lalu simpan data)
+    async function flushPending() {
+      if (!hasSupabaseConfig() || _flushing || navigator.onLine === false || !hasPending()) return;
+      _flushing = true;
+      let hadWork = true;
+      try {
+        for (const table of ["aisan9_santri", "aisan9_perizinan"]) {
+          const ids = ((state.pendingDeletes || {})[table] || []).slice();
+          if (!ids.length) continue;
+          if (await deleteSupabaseRows(table, ids, false)) {
+            state.pendingDeletes[table] = state.pendingDeletes[table].filter(x => !ids.includes(x));
+            saveState();
+          }
+        }
+        if (state.pendingPush) await syncWithGoogleSheets("push", true);
+      } finally {
+        _flushing = false;
+        updateNetBanner();
+        updateLastSyncLabel();
+        if (hadWork && !hasPending()) showToast("Data offline berhasil dikirim ke database.");
+      }
+    }
+
     const _origSync = syncWithGoogleSheets;
     syncWithGoogleSheets = async function (...args) {
+      const mode = args[0] || "pull";
+      // Jangan menimpa data offline yang belum terkirim: kirim dulu, baru ambil data terbaru
+      if (mode === "pull" && hasSupabaseConfig() && hasPending()) {
+        await flushPending();
+        if (hasPending()) return false;
+      }
+      let seq = 0;
+      if (mode === "push" && hasSupabaseConfig()) {
+        seq = ++_pushSeq;
+        if (!state.pendingPush) { state.pendingPush = true; saveState(); }
+        updateNetBanner();
+      }
       _syncDepth++;
-      try { return await _origSync.apply(this, args); } finally { _syncDepth--; }
+      try {
+        const r = await _origSync.apply(this, args);
+        if (mode === "push" && hasSupabaseConfig() && seq === _pushSeq && r === true) { state.pendingPush = false; saveState(); }
+        return r;
+      } finally { _syncDepth--; if (mode === "push") updateNetBanner(); }
     };
 
     // ===== SUARA SCAN & KEMBALI =====
@@ -4611,8 +4746,40 @@ self.addEventListener('notificationclick', (e) => {
       } catch (e) {}
     }, { passive: true }));
 
+    // Rekaman "Scan terdeteksi" yang sudah dimaksimalkan kenyaringannya (lebih keras dari suara bawaan HP)
+    const SCAN_OK_B64 = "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";
+    let _scanOkBuf = null, _scanOkLoading = false;
+    async function loadScanOkAudio() {
+      if (_scanOkBuf || _scanOkLoading) return;
+      const c = getAudioCtx();
+      if (!c) return;
+      _scanOkLoading = true;
+      try {
+        const bin = atob(SCAN_OK_B64);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        _scanOkBuf = await new Promise((res, rej) => c.decodeAudioData(u8.buffer, res, rej));
+      } catch (e) {}
+      _scanOkLoading = false;
+    }
+    function playScanOk() {
+      const c = getAudioCtx();
+      if (!c || !_scanOkBuf) return false;
+      try {
+        const s = c.createBufferSource();
+        s.buffer = _scanOkBuf;
+        const g = c.createGain(); g.gain.value = 1.7;
+        const lim = c.createDynamicsCompressor();
+        lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05;
+        s.connect(g); g.connect(lim); lim.connect(c.destination);
+        s.start();
+        return true;
+      } catch (e) { return false; }
+    }
+    ["pointerdown", "touchstart", "click"].forEach(ev => document.addEventListener(ev, () => { loadScanOkAudio(); }, { passive: true }));
+
     function playScanSound(kind) {
-      if (kind === "ok") speakText("Scan terdeteksi");
+      if (kind === "ok") { if (!playScanOk()) speakText("Scan terdeteksi"); }
       else if (kind === "error") speakText("Data tidak ditemukan");
     }
 
@@ -4700,6 +4867,8 @@ self.addEventListener('notificationclick', (e) => {
 
     async function pollRemote() {
       if (!hasSupabaseConfig() || !(state.session && state.session.loggedIn) || document.hidden || _syncDepth > 0 || _pollBusy) return;
+      if (hasPending()) { flushPending(); return; }
+      if (navigator.onLine === false) return;
       if (_needRender && !_anyModalOpen()) { _needRender = false; renderAll(); }
       _pollBusy = true;
       try {
@@ -4802,6 +4971,11 @@ self.addEventListener('notificationclick', (e) => {
       updatePwaInstallUI();
       if (state.session && state.session.loggedIn && hasSupabaseConfig()) { syncWithGoogleSheets("pull", true); }
       setInterval(pollRemote, 8000);
+      setInterval(flushPending, 15000);
+      updateNetBanner();
+      window.addEventListener("online", () => { updateNetBanner(); flushPending(); setTimeout(pollRemote, 2000); });
+      window.addEventListener("offline", () => { updateNetBanner(); showToast("Mode offline: data tetap tersimpan di HP dan dikirim otomatis saat ada jaringan."); });
+      if (navigator.onLine !== false) flushPending();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) pollRemote(); });
       window.addEventListener("online", pollRemote);
     });
