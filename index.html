@@ -1214,7 +1214,7 @@
       <div class="w-12 h-12 mx-auto rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
         <i data-lucide="trash-2" class="w-6 h-6"></i>
       </div>
-      <h3 class="text-sm font-bold text-slate-800">Hapus Data Santri?</h3>
+      <h3 id="confirm-delete-title" class="text-sm font-bold text-slate-800">Hapus Data Santri?</h3>
       <p id="confirm-delete-text" class="text-xs text-slate-500">Data santri ini akan dihapus permanen.</p>
       <div class="flex gap-2 pt-1">
         <button type="button" data-close-modal="modal-confirm-delete" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
@@ -1401,6 +1401,11 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     let lapPeriod = "hari";
     let pendingDeleteSantriId = null;
     let pendingDeleteSantriIds = [];
+    let pendingDeleteIzinId = null;
+    function setConfirmDelete(title, text) {
+      const h = document.getElementById("confirm-delete-title"); if (h) h.textContent = title;
+      const p = document.getElementById("confirm-delete-text"); if (p) p.textContent = text;
+    }
     let santriSelectMode = false;
     const selectedSantri = new Set();
     let monthlyChartInstance = null;
@@ -2458,7 +2463,11 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
             ${(item.status === "Sedang Izin" || item.status === "Terlambat") ? `
               <button type="button" data-return-id="${item.id}" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-[#0d6b38] to-[#0a8243] hover:from-[#09532b] hover:to-[#0d6b38] active:scale-[0.99] text-white text-sm font-extrabold tracking-wide shadow-lg shadow-emerald-900/25 ring-2 ring-emerald-400/40 transition inline-flex items-center justify-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 shrink-0"></i><span>KONFIRMASI SANTRI KEMBALI</span></button>
             ` : ""}
-            <button type="button" data-delete-id="${item.id}" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-700 text-xs font-semibold transition">Hapus</button>
+            ${isPengurus() ? `
+              <button type="button" data-delete-id="${item.id}" class="w-full py-3 px-4 rounded-2xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold transition inline-flex items-center justify-center gap-2">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                Hapus Riwayat Izin (salah input)
+              </button>` : ""}
           </div>
         </div>
       `;
@@ -2978,6 +2987,7 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
     }
 
     function deleteIzin(id) {
+      if (!isPengurus()) { showToast("Hanya Pengurus Perizinan yang bisa menghapus riwayat izin.", true); return; }
       state.izin = state.izin.filter(i => i.id !== id);
       saveState();
       deleteSupabaseRow("aisan9_perizinan", id);
@@ -3096,7 +3106,14 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
 
       const delBtn = e.target.closest("[data-delete-id]");
       if (delBtn) {
-        deleteIzin(delBtn.dataset.deleteId);
+        if (!isPengurus()) { showToast("Hanya Pengurus Perizinan yang bisa menghapus riwayat izin.", true); return; }
+        const it = state.izin.find(i => i.id === delBtn.dataset.deleteId);
+        if (!it) return;
+        pendingDeleteSantriId = null;
+        pendingDeleteSantriIds = [];
+        pendingDeleteIzinId = it.id;
+        setConfirmDelete("Hapus Riwayat Izin?", `Izin ${it.nama || "santri"} (${it.id}) akan dihapus permanen. Gunakan jika data ini salah input.`);
+        openModal("modal-confirm-delete");
         return;
       }
 
@@ -4104,6 +4121,8 @@ self.addEventListener('notificationclick', (e) => {
         const s = state.santri.find(x => x.id === delBtn.dataset.deleteSantri);
         if (!s) return;
         pendingDeleteSantriIds = [];
+        pendingDeleteIzinId = null;
+        setConfirmDelete("Hapus Data Santri?", "Data santri ini akan dihapus permanen.");
         pendingDeleteSantriId = s.id;
         document.getElementById("confirm-delete-text").textContent = `Hapus santri ${s.nama} (${s.id})?`;
         openModal("modal-confirm-delete");
@@ -4146,6 +4165,13 @@ self.addEventListener('notificationclick', (e) => {
 
     document.getElementById("btn-confirm-delete-yes").addEventListener("click", async () => {
       if (!isPengurus()) { showToast("Khusus role Pengurus Perizinan.", true); closeModal("modal-confirm-delete"); return; }
+      if (pendingDeleteIzinId) {
+        const iid = pendingDeleteIzinId;
+        pendingDeleteIzinId = null;
+        closeModal("modal-confirm-delete");
+        deleteIzin(iid);
+        return;
+      }
       const ids = pendingDeleteSantriIds.length ? pendingDeleteSantriIds.slice() : (pendingDeleteSantriId ? [pendingDeleteSantriId] : []);
       pendingDeleteSantriIds = [];
       pendingDeleteSantriId = null;
@@ -4193,8 +4219,9 @@ self.addEventListener('notificationclick', (e) => {
     document.getElementById("btn-bulk-delete-santri")?.addEventListener("click", () => {
       if (!isPengurus() || selectedSantri.size === 0) return;
       pendingDeleteSantriId = null;
+      pendingDeleteIzinId = null;
       pendingDeleteSantriIds = [...selectedSantri];
-      document.getElementById("confirm-delete-text").textContent = `Hapus ${selectedSantri.size} santri yang dipilih? Riwayat izin mereka tetap tersimpan.`;
+      setConfirmDelete("Hapus Data Santri?", `Hapus ${selectedSantri.size} santri yang dipilih? Riwayat izin mereka tetap tersimpan.`);
       openModal("modal-confirm-delete");
     });
 
