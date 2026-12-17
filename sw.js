@@ -1,5 +1,5 @@
-const CACHE_NAME = 'aisan9-pwa-v2';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'aisan9-pwa-v3';
+const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./tailwind.css", "./vendor/lucide.min.js", "./vendor/chart.umd.js", "./vendor/html5-qrcode.min.js", "./vendor/jspdf.umd.min.js", "./vendor/jspdf.plugin.autotable.min.js", "./vendor/xlsx.full.min.js", "./vendor/jsQR.js"];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -29,10 +29,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (same) {
+    // Pustaka & CSS lokal: ambil dari cache dulu (cepat & tetap jalan offline)
+    if (url.pathname.indexOf('/vendor/') !== -1 || /\/tailwind\.css$/.test(url.pathname)) {
+      e.respondWith(caches.match(req).then((c) => c || fetch(req).then((res) => putCache(req, res))));
+      return;
+    }
     e.respondWith(fetch(req).then((res) => putCache(req, res)).catch(() => caches.match(req)));
     return;
   }
+  // CDN: jangan pernah menjawab permintaan CORS dengan salinan opaque (itu membuat skrip gagal dimuat)
   e.respondWith(caches.match(req).then((cached) => {
+    if (cached && cached.type === 'opaque' && req.mode === 'cors') cached = undefined;
     const net = fetch(req).then((res) => putCache(req, res)).catch(() => cached);
     return cached || net;
   }));
@@ -40,7 +47,12 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('message', (e) => {
   const d = e.data || {};
   if (d.type === 'CACHE_URLS' && Array.isArray(d.urls)) {
-    e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(d.urls.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => c.put(u, r)).catch(() => {})))));
+    e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(d.urls.map((u) => {
+      const sameOrigin = u.indexOf(self.location.origin) === 0;
+      return fetch(u, { mode: sameOrigin ? 'same-origin' : 'cors' })
+        .catch(() => fetch(u, { mode: 'no-cors' }))
+        .then((r) => c.put(u, r)).catch(() => {});
+    }))));
   }
 });
 self.addEventListener('notificationclick', (e) => {

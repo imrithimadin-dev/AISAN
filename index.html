@@ -16,14 +16,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script src="./vendor/chart.umd.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="./vendor/html5-qrcode.min.js"></script>
+  <script src="./vendor/jsQR.js"></script>
+  <script src="./vendor/xlsx.full.min.js"></script>
   <style>
     * {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -159,6 +158,7 @@
       border-radius: 1rem;
     }
   </style>
+  <link rel="stylesheet" href="./tailwind.css" />
 </head>
 <body class="text-slate-800 antialiased">
 
@@ -3792,8 +3792,8 @@ CREATE POLICY "Aisan9 Perizinan Access" ON public.aisan9_perizinan
       openModal("modal-install-guide");
     });
 
-    const SW_CODE = `const CACHE_NAME = 'aisan9-pwa-v4';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+    const SW_CODE = `const CACHE_NAME = 'aisan9-pwa-v3';
+const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -3823,10 +3823,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (same) {
+    // Pustaka & CSS lokal: ambil dari cache dulu (cepat & tetap jalan offline)
+    if (url.pathname.indexOf('/vendor/') !== -1 || /\\/tailwind\\.css$/.test(url.pathname)) {
+      e.respondWith(caches.match(req).then((c) => c || fetch(req).then((res) => putCache(req, res))));
+      return;
+    }
     e.respondWith(fetch(req).then((res) => putCache(req, res)).catch(() => caches.match(req)));
     return;
   }
+  // CDN: jangan pernah menjawab permintaan CORS dengan salinan opaque (itu membuat skrip gagal dimuat)
   e.respondWith(caches.match(req).then((cached) => {
+    if (cached && cached.type === 'opaque' && req.mode === 'cors') cached = undefined;
     const net = fetch(req).then((res) => putCache(req, res)).catch(() => cached);
     return cached || net;
   }));
@@ -3834,7 +3841,12 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('message', (e) => {
   const d = e.data || {};
   if (d.type === 'CACHE_URLS' && Array.isArray(d.urls)) {
-    e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(d.urls.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => c.put(u, r)).catch(() => {})))));
+    e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(d.urls.map((u) => {
+      const sameOrigin = u.indexOf(self.location.origin) === 0;
+      return fetch(u, { mode: sameOrigin ? 'same-origin' : 'cors' })
+        .catch(() => fetch(u, { mode: 'no-cors' }))
+        .then((r) => c.put(u, r)).catch(() => {});
+    }))));
   }
 });
 self.addEventListener('notificationclick', (e) => {
