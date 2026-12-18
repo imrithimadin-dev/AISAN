@@ -38,16 +38,23 @@ const buildOf=h=>{const m=/name="aisan9-build"\s+content="([^"]+)"/.exec(h);retu
     const ext=[...serverHtml.matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].map(m=>m[1]);
     add(ext.length===0?'ok':'bad','Ketergantungan CDN',ext.length===0?'Tidak ada: semua pustaka sudah di dalam index.html':'Masih memuat dari luar: '+ext.join(', '));
     add(/id="tailwind-static"/.test(serverHtml)?'ok':'bad','Tampilan (CSS) di dalam file',/id="tailwind-static"/.test(serverHtml)?'Ada':'Tidak ada: kemungkinan file index.html lama');
-    add(serverHtml.length>1500000?'ok':'bad','Ukuran index.html',(serverHtml.length/1048576).toFixed(2)+' MB (seharusnya sekitar 2,5–3 MB)');
+    add(serverHtml.length>300000?'ok':'bad','Ukuran index.html',(serverHtml.length/1048576).toFixed(2)+' MB (seharusnya sekitar 0,6 MB)');
   }catch(e){add('bad','File index.html di Vercel','Tidak bisa diakses: '+e.message);}
   // file pendukung
-  for(const f of ['sw.js','manifest.json','icon-192.png','icon-512.png','vercel.json','config.json']){
+  for(const f of ['sw.js','manifest.json','icon-192.png','icon-512.png','vercel.json','config.json','lib/xlsx.full.min.js','lib/jspdf.umd.min.js','lib/jspdf.plugin.autotable.min.js','lib/html5-qrcode.min.js','lib/jsQR.min.js']){
     try{const r=await fetch('./'+f,{cache:'no-store'});
       if(f==='config.json'&&r.ok){const j=await r.json().catch(()=>({}));const filled=!!((j.supabaseUrl||j.url)&&(j.supabaseKey||j.key));add(filled?'ok':'warn','config.json',filled?'Terisi (database otomatis tersambung)':'Masih kosong: HP lain tidak otomatis tersambung database');}
       else if(f==='vercel.json'){add('ok','vercel.json','Tidak perlu diakses publik (tidak masalah jika tidak terbuka)');}
-      else add(r.ok?'ok':(f==='config.json'?'warn':'bad'),f,r.ok?'Ada':'TIDAK ADA di Vercel (HTTP '+r.status+')');
+      else add(r.ok?'ok':(f==='config.json'||f.indexOf('lib/')===0?'warn':'bad'),f,r.ok?'Ada':(f.indexOf('lib/')===0?'Tidak ada: fitur Excel/PDF/scan cadangan tidak akan jalan (HTTP '+r.status+')':'TIDAK ADA di Vercel (HTTP '+r.status+')'));
     }catch(e){add('bad',f,'Gagal: '+e.message);}
   }
+  // manifest untuk tombol Instal Aplikasi
+  try{const lm=/<link[^>]+rel="manifest"[^>]*href="([^"]+)"/.exec(serverHtml);const href=lm?lm[1]:null;
+    if(!href) add('bad','Tautan manifest (instal aplikasi)','Tidak ada di index.html: tombol Instal tidak akan berfungsi');
+    else if(/^blob:|^data:/.test(href)) add('bad','Tautan manifest (instal aplikasi)','Rusak (alamat sementara '+href.slice(0,12)+'…): tombol Instal tidak akan berfungsi. Pakai index.html versi terbaru.');
+    else{const mr=await fetch(href,{cache:'no-store'});const mj=mr.ok?await mr.json().catch(()=>null):null;
+      add(mj&&mj.icons&&mj.icons.length>=2&&mj.display==='standalone'?'ok':'bad','Manifest (instal aplikasi)',mj?('Terbaca: '+(mj.short_name||mj.name)+' · ikon '+(mj.icons||[]).length+' · mode '+mj.display):'Gagal dibaca dari '+href);}
+  }catch(e){add('warn','Manifest','Tidak bisa diperiksa: '+e.message);}
   // service worker & cache
   if('serviceWorker' in navigator){
     const regs=await navigator.serviceWorker.getRegistrations();

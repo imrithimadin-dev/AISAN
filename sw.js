@@ -1,6 +1,6 @@
-const CACHE_NAME = 'aisan9-pwa-v4';
+const CACHE_NAME = 'aisan9-pwa-v5';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))));
@@ -31,15 +31,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (same) {
-    // Pustaka & CSS lokal: ambil dari cache dulu (cepat & tetap jalan offline)
-    if (url.pathname.indexOf('/vendor/') !== -1 || /\/tailwind\.css$/.test(url.pathname)) {
+    // Pustaka tambahan (Excel/PDF/scan cadangan): ambil dari cache dulu
+    if (url.pathname.indexOf('/lib/') !== -1) {
       e.respondWith(caches.match(req).then((c) => c || fetch(req).then((res) => putCache(req, res))));
       return;
     }
     e.respondWith(fetch(req).then((res) => putCache(req, res)).catch(() => caches.match(req)));
     return;
   }
-  // CDN: jangan pernah menjawab permintaan CORS dengan salinan opaque (itu membuat skrip gagal dimuat)
   e.respondWith(caches.match(req).then((cached) => {
     if (cached && cached.type === 'opaque' && req.mode === 'cors') cached = undefined;
     const net = fetch(req).then((res) => putCache(req, res)).catch(() => cached);
